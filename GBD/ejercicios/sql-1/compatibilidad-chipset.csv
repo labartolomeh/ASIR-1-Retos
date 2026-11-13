@@ -1,0 +1,19 @@
+chipset,fabricante,socket,familia,actualizar_bios,permite_oc
+B450,AMD,AM4,Ryzen 5000,sí,sí
+B550,AMD,AM4,Ryzen 5000,no,sí
+B650,AMD,AM5,Ryzen 7000,no,sí
+B650,AMD,AM5,Ryzen 9000,sí,sí
+X670E,AMD,AM5,Ryzen 7000,no,sí
+X670E,AMD,AM5,Ryzen 9000,sí,sí
+H610,Intel,LGA1700,Core 12.ª,no,no
+H610,Intel,LGA1700,Core 13.ª,sí,no
+H610,Intel,LGA1700,Core 14.ª,sí,no
+B760,Intel,LGA1700,Core 12.ª,no,no
+B760,Intel,LGA1700,Core 13.ª,no,no
+B760,Intel,LGA1700,Core 14.ª,sí,no
+Z790,Intel,LGA1700,Core 12.ª,no,sí
+Z790,Intel,LGA1700,Core 13.ª,no,sí
+Z790,Intel,LGA1700,Core 14.ª,sí,sí
+H81,Intel,LGA1150,Core 4.ª,no,no
+H110,Intel,LGA1151,Core 6.ª,no,no
+H110,Intel,LGA1151,Core 7.ª,sí,no
