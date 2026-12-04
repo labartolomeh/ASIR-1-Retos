@@ -1,0 +1,1863 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GBD · S12V — JOIN: consultas sobre varias tablas</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/theme/white.min.css" id="theme">
+<style>
+  :root{
+    --tinta:#1a1d23; --suave:#5b6472; --linea:#c9cfd8;
+    --acento:#0b6e99; --alerta:#a8321e; --ok:#1f7a4d; --papel:#fbfaf7;
+    /* Tabla izquierda (FROM) en azul, tabla derecha (JOIN) en ámbar */
+    --izq:#0b6e99; --izq-claro:#e3f1f8; --izq-medio:#b8dcec;
+    --der:#a8650f; --der-claro:#fbf1dc; --der-medio:#f1d79f;
+    --ter:#4a7a4a; --ter-claro:#e6f0e3; --ter-medio:#c4dcbc;
+  }
+  .reveal{ font-family: "Source Sans Pro", system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); }
+  .reveal .slides{ text-align:left; }
+  .reveal .slides section{ height:100%; }
+  .reveal h1{ font-size:1.85em; font-weight:700; letter-spacing:-.02em; text-transform:none; }
+  .reveal h2{ font-size:1.35em; font-weight:700; text-transform:none; margin-bottom:.4em; letter-spacing:-.01em;}
+  .reveal h3{ font-size:1.0em; font-weight:600; text-transform:none; color:var(--suave); }
+  .reveal p, .reveal li{ font-size:.82em; line-height:1.45; }
+  .reveal ul, .reveal ol{ margin-left:1em; }
+  .reveal li{ margin-bottom:.35em; }
+  .reveal em{ font-style:normal; color:var(--acento); font-weight:600; }
+  .reveal strong{ font-weight:700; }
+  .reveal code{ font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#eef1f5; padding:.08em .3em; border-radius:3px; font-size:.9em; }
+  .reveal pre{ box-shadow:none; border:1px solid var(--linea); border-radius:6px; width:100%; font-size:.5em; margin:.3em 0 .5em; }
+  .reveal pre code{ background:var(--papel); padding:.8em 1em; max-height:440px; line-height:1.4; }
+  .reveal pre.compacto{ font-size:.45em; }
+  .reveal table{ font-size:.62em; border-collapse:collapse; width:100%; }
+  .reveal table th{ background:#eef1f5; text-align:left; font-weight:700; border-bottom:2px solid var(--linea); }
+  .reveal table td, .reveal table th{ padding:.35em .5em; border-bottom:1px solid var(--linea); }
+  .reveal :not(pre) > code{ white-space:nowrap; }
+
+  .portada{ text-align:left; }
+  .portada h1{ font-size:2.1em; line-height:1.05; margin-bottom:.2em;}
+  .portada .meta{ color:var(--suave); font-size:.72em; border-top:3px solid var(--acento); padding-top:.6em; display:inline-block; margin-top:.8em;}
+
+  .pregunta{ background:#fff8e6; border-left:6px solid #d99b00; padding:.7em 1em; border-radius:0 6px 6px 0; }
+  .reto{ background:#e8f4f9; border-left:6px solid var(--acento); padding:.7em 1em; border-radius:0 6px 6px 0; }
+  .aviso{ background:#fdeeeb; border-left:6px solid var(--alerta); padding:.6em 1em; border-radius:0 6px 6px 0; }
+  .aviso p, .reto p, .pregunta p{ margin:.2em 0; font-size:.72em; }
+
+  .etiqueta{ font-size:.5em; letter-spacing:.14em; text-transform:uppercase; color:var(--acento); font-weight:700; margin-bottom:.3em;}
+
+  .cols{ display:grid; grid-template-columns:1fr 1fr; gap:1.2em; align-items:start; }
+  .cols-6-4{ display:grid; grid-template-columns:3fr 2fr; gap:1.2em; align-items:start; }
+  .cols > *, .cols-6-4 > *{ min-width:0; }
+  .caja{ border:1px solid var(--linea); border-radius:8px; padding:.7em .9em; background:var(--papel); }
+  .caja h3{ margin:0 0 .3em 0; font-size:.82em; color:var(--tinta); }
+  .caja p, .caja li{ font-size:.66em; margin:.2em 0;}
+  .caja pre{ font-size:.42em; }
+
+  .mal{ color:var(--alerta); font-weight:700; }
+  .nota{ color:var(--suave); font-size:.62em; margin-top:.6em; }
+  .pie{ text-align:center; color:var(--suave); font-size:.62em; margin-top:.4em; }
+
+  /* ---------- Resultados de MariaDB ---------- */
+  .reveal table.res{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.46em; width:auto; }
+  .reveal table.res td, .reveal table.res th{ padding:.22em .7em; white-space:nowrap; }
+  .reveal table.res td.n{ text-align:right; }
+  .reveal table.res.compacta{ font-size:.42em; }
+  .reveal table.res.compacta td, .reveal table.res.compacta th{ padding:.12em .6em; }
+  .nulo{ color:#9aa3af; font-style:italic; }
+  .marca td{ background:#fff3e0; }
+  .err{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.48em; color:var(--alerta);
+        background:#fdeeeb; border:1px solid #f0c4ba; border-radius:6px; padding:.6em .9em; margin:.3em 0 .5em; }
+
+  /* ---------- Diagramas SVG ---------- */
+  .reveal svg text{ font-family:"Source Sans Pro", system-ui, sans-serif; fill:var(--tinta); }
+  .reveal svg .mono{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; }
+  .reveal svg .tit{ font-weight:700; }
+  .reveal svg .gris{ fill:var(--suave); }
+  .reveal svg .rojo{ fill:var(--alerta); font-weight:700; }
+  .reveal svg .ti-izq{ fill:var(--izq); font-weight:700; }
+  .reveal svg .ti-der{ fill:var(--der); font-weight:700; }
+  .reveal svg .flecha{ stroke:var(--suave); stroke-width:2; fill:none; marker-end:url(#punta); }
+  .reveal svg .flecha2{ stroke:var(--suave); stroke-width:2; fill:none; marker-start:url(#punta); marker-end:url(#punta); }
+  .diag{ display:block; width:100%; height:auto; margin:0 auto; }
+  /* Sin capa propia: con will-change, Chrome deja sin repintar trozos de texto del SVG */
+  .reveal svg .fragment{ will-change:auto; }
+
+  /* Tablas dibujadas en SVG */
+  .t-izq .borde{ fill:#fff; stroke:var(--izq); stroke-width:2; }
+  .t-izq .cab{ fill:var(--izq-medio); stroke:var(--izq); stroke-width:2; }
+  .t-izq .rej{ stroke:var(--izq); stroke-width:1; fill:none; }
+  .t-der .borde{ fill:#fff; stroke:var(--der); stroke-width:2; }
+  .t-der .cab{ fill:var(--der-medio); stroke:var(--der); stroke-width:2; }
+  .t-der .rej{ stroke:var(--der); stroke-width:1; fill:none; }
+  .t-res .borde{ fill:#fff; stroke:var(--suave); stroke-width:2; }
+  .t-res .cab{ fill:#e5e7eb; stroke:var(--suave); stroke-width:2; }
+  .t-res .rej{ stroke:var(--suave); stroke-width:1; fill:none; }
+  .conexion line{ stroke:var(--ok); stroke-width:3; }
+  .conexion circle{ fill:var(--ok); }
+
+  /* Diagramas de círculos */
+  .venn .c-a{ fill:none; stroke:var(--izq); stroke-width:4; }
+  .venn .c-b{ fill:none; stroke:var(--der); stroke-width:4; }
+  .venn .r-a{ fill:#bcdff0; }
+  .venn .r-b{ fill:#f5dca6; }
+  .venn .r-i{ fill:#a6d3c2; }
+  .venn .letra{ font-size:40px; font-weight:700; }
+  .venn .letra.a{ fill:var(--izq); }
+  .venn .letra.b{ fill:var(--der); }
+  .venn .rot{ font-size:21px; }
+  .venn .rot.a{ fill:var(--izq); font-weight:700; }
+  .venn .rot.b{ fill:var(--der); font-weight:700; }
+  .venn-grande{ width:100%; max-height:360px; }
+  .venn-mini{ width:100%; max-height:120px; }
+
+  /* Sintaxis anotada */
+  .sintaxis{ font-size:.72em; margin-top:.4em; display:grid; grid-template-columns:max-content 1fr;
+             column-gap:.8em; row-gap:.45em; align-items:baseline; }
+  .sintaxis .lin{ display:contents; }
+  .sintaxis .lin > code{ grid-column:1; background:none; padding:0; font-weight:700; font-size:.95em; }
+  .sintaxis .anota{ grid-column:2; }
+  .venn-grande .rot{ font-size:25px; }
+  .sintaxis .anota{ color:var(--suave); font-size:.82em; }
+  .sintaxis .anota::before{ content:"← "; }
+
+  /* Tipos de JOIN */
+  .tipos{ display:grid; grid-template-columns:repeat(4, 1fr); gap:.5em .8em; }
+  .tipos .grupo{ grid-column:1 / -1; font-size:.5em; letter-spacing:.12em; text-transform:uppercase; color:var(--suave); font-weight:700; margin-top:.3em; }
+  .tipo{ border:1px solid var(--linea); border-radius:8px; padding:.25em .4em .35em; text-align:center; background:#fff; }
+  .tipo b{ display:block; font-size:.55em; }
+  .tipo span{ display:block; font-size:.45em; color:var(--suave); line-height:1.3; }
+  .tipo.hoy{ border:2px solid var(--acento); }
+  .tipos .venn-mini{ max-height:100px; }
+
+  /* Animaciones fila a fila */
+  .anim{ display:grid; grid-template-columns:auto auto auto; gap:1.6em; justify-content:center; align-items:start; margin-top:.3em; }
+  .reveal .anim table{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.5em; width:auto; }
+  .reveal .anim caption{ caption-side:top; text-align:left; font-family:"Source Sans Pro",system-ui,sans-serif; font-weight:700; font-size:1.1em; padding-bottom:.25em; }
+  .reveal .anim td, .reveal .anim th{ padding:.25em .65em; white-space:nowrap; height:1.45em; }
+  .reveal .anim .izq th{ background:var(--izq-medio); border-bottom:2px solid var(--izq); }
+  .reveal .anim .izq caption{ color:var(--izq); }
+  .reveal .anim .der th{ background:var(--der-medio); border-bottom:2px solid var(--der); }
+  .reveal .anim .der caption{ color:var(--der); }
+  .reveal .anim .resul th{ background:#e5e7eb; }
+  .reveal .anim .resul td.ci{ background:var(--izq-claro); }
+  .reveal .anim .resul td.cd{ background:var(--der-claro); }
+  /* Fragments propios: la fila sigue visible y se resalta mientras es el paso actual */
+  .reveal .fragment.custom.resalta td{ transition:background .25s; }
+  .reveal .fragment.custom.resalta.current-fragment td{ background:#ffe9a6; }
+  .reveal .fragment.custom.falla td{ transition:all .25s; }
+  .reveal .fragment.custom.falla.visible td{ color:#9aa3af; text-decoration:line-through; }
+  .reveal .fragment.custom.falla.current-fragment td{ background:#fbd5cc; color:var(--alerta); text-decoration:line-through; }
+  .consulta{ text-align:center; font-size:.5em; margin:.2em 0 0; }
+  .reveal .consulta code{ white-space:normal; }
+  .pasos{ margin-top:.6em; min-height:2.2em; }
+  .reveal .pasos p{ font-size:.68em; text-align:center; margin:0; background:var(--papel); border:1px solid var(--linea); border-radius:6px; padding:.35em .8em; }
+
+  .columnas-tabla{ display:flex; gap:1em; }
+  .reveal .columnas-tabla table{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.5em; width:auto; }
+  .reveal .columnas-tabla td.dup{ background:#fbd5cc; color:var(--alerta); font-weight:700; }
+
+  /* Ejercicios intermedios: enunciado arriba, solución abajo */
+  .etiqueta.ej{ color:var(--ok); }
+  .enunciado ol, .enunciado ul{ margin-top:.4em; }
+  .enunciado li{ font-size:.78em; }
+  .abajo{ position:absolute; bottom:0; left:0; font-size:.5em; color:var(--suave); }
+  .sol-graf{ display:flex; gap:.6em; align-items:center; justify-content:center; }
+  .sol-graf .op{ font-size:1.4em; font-weight:700; color:var(--suave); }
+  .sol-graf .tipo{ flex:1; }
+  .rel{ width:100%; height:auto; max-height:230px; }
+
+  /* Datos que se proyectan en los enunciados */
+  .ej-grid{ display:grid; grid-template-columns:1fr 1.15fr; gap:1.2em; align-items:start; }
+  .ej-grid > *{ min-width:0; }
+  .ej-grid.ancho{ grid-template-columns:1fr; gap:.3em; }
+  .ej-grid.ancho ul{ margin-top:0; }
+  .ej-grid.ancho p.fragment{ margin:.2em 0; }
+  .reveal .ej-grid:not(.ancho) .datos table{ font-size:.5em; }
+  .datos{ display:flex; flex-wrap:wrap; gap:.5em 1em; align-content:flex-start; align-items:flex-start; }
+  .reveal .datos table{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.42em; width:auto; margin:0; }
+  .reveal .datos caption{ caption-side:top; text-align:left; font-family:"Source Sans Pro",system-ui,sans-serif; font-weight:700; font-size:1.15em; padding-bottom:.15em; }
+  .reveal .datos td, .reveal .datos th{ padding:.14em .55em; white-space:nowrap; }
+  .reveal .datos th{ background:#e5e7eb; }
+  .reveal .datos th.pk{ text-decoration:underline; }
+  .reveal .datos th.fk, .reveal .leyenda .fk{ color:var(--alerta); }
+  .reveal .datos td.mas{ color:#9aa3af; font-style:italic; text-align:center; }
+  .reveal .leyenda{ flex-basis:100%; font-size:.45em; color:var(--suave); margin:0; }
+
+  .practica{ display:grid; grid-template-columns:1fr 1fr; gap:1.4em; }
+  .practica h3{ font-size:.75em; margin:0 0 .3em; color:var(--tinta); }
+  .practica ol{ margin:0 0 0 1.2em; }
+  .practica li{ font-size:.56em; margin-bottom:.22em; }
+
+  .reveal .progress{ color:var(--acento); height:5px; }
+  .reveal .slide-number{ background:transparent; color:var(--suave); font-size:.6em;}
+</style>
+</head>
+<body>
+
+<!-- Definiciones comunes a todos los diagramas. Los círculos de todos los diagramas
+     tienen la misma geometría: A en (270,150), B en (390,150), radio 110. -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <pattern id="pA" width="36" height="22" patternUnits="userSpaceOnUse"><rect width="36" height="22" fill="#e3f1f8"/><path d="M0 0H36M0 0V22" stroke="#0b6e99" stroke-width="1.2" fill="none"/></pattern>
+    <pattern id="pAh" width="36" height="22" patternUnits="userSpaceOnUse"><rect width="36" height="22" fill="#b8dcec"/><path d="M0 0H36M0 0V22" stroke="#0b6e99" stroke-width="1.2" fill="none"/></pattern>
+    <pattern id="pB" width="36" height="22" patternUnits="userSpaceOnUse"><rect width="36" height="22" fill="#fbf1dc"/><path d="M0 0H36M0 0V22" stroke="#a8650f" stroke-width="1.2" fill="none"/></pattern>
+    <pattern id="pBh" width="36" height="22" patternUnits="userSpaceOnUse"><rect width="36" height="22" fill="#f1d79f"/><path d="M0 0H36M0 0V22" stroke="#a8650f" stroke-width="1.2" fill="none"/></pattern>
+    <pattern id="pC" width="36" height="22" patternUnits="userSpaceOnUse"><rect width="36" height="22" fill="#e6f0e3"/><path d="M0 0H36M0 0V22" stroke="#4a7a4a" stroke-width="1.2" fill="none"/></pattern>
+    <pattern id="pCh" width="36" height="22" patternUnits="userSpaceOnUse"><rect width="36" height="22" fill="#c4dcbc"/><path d="M0 0H36M0 0V22" stroke="#4a7a4a" stroke-width="1.2" fill="none"/></pattern>
+    <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6472"/></marker>
+    <clipPath id="vClipA"><circle cx="270" cy="150" r="110"/></clipPath>
+    <mask id="vSinB" maskUnits="userSpaceOnUse" x="0" y="0" width="660" height="320"><rect width="660" height="320" fill="#fff"/><circle cx="390" cy="150" r="110" fill="#000"/></mask>
+    <mask id="vSinA" maskUnits="userSpaceOnUse" x="0" y="0" width="660" height="320"><rect width="660" height="320" fill="#fff"/><circle cx="270" cy="150" r="110" fill="#000"/></mask>
+  </defs>
+</svg>
+
+<div class="reveal"><div class="slides">
+
+<!-- ============ Portada ============ -->
+<section class="portada">
+  <h1>JOIN: consultas<br>sobre varias tablas</h1>
+  <p style="font-size:.8em; color:var(--suave);">
+    0372 · Gestión de Bases de Datos<br>1.º ASIR · S12V · RA4 d, e
+  </p>
+  <p class="meta">INNER JOIN · LEFT JOIN · RIGHT JOIN · FULL JOIN en MariaDB</p>
+</section>
+
+<!-- ============ El problema ============ -->
+<section>
+  <h2>Números en lugar de nombres</h2>
+  <div class="cols">
+    <div>
+      <pre><code class="language-sql" data-trim>
+-- Los pívots de la liga
+SELECT nombre, dorsal, id_equipo
+FROM jugador
+WHERE posicion = 'pívot';
+      </code></pre>
+      <table class="res">
+        <tr><th>nombre</th><th>dorsal</th><th>id_equipo</th></tr>
+        <tr><td>Bruno Benedí</td><td class="n">11</td><td class="n">1</td></tr>
+        <tr><td>Izan Castro</td><td class="n">9</td><td class="n">2</td></tr>
+        <tr><td>Unai Campos</td><td class="n">9</td><td class="n">3</td></tr>
+        <tr><td>Víctor Gil</td><td class="n">3</td><td class="n">4</td></tr>
+        <tr><td>Gonzalo Lafuente</td><td class="n">4</td><td class="n">5</td></tr>
+        <tr><td>Andrei Serrano</td><td class="n">16</td><td class="n">6</td></tr>
+      </table>
+    </div>
+    <div>
+      <p>El nombre del equipo no está en <code>jugador</code>: está en <code>equipo</code>.
+         En <code>jugador</code> solo está su clave, <code>id_equipo</code>.</p>
+      <div class="pregunta fragment">
+        <p>¿Cómo se saca, en una sola consulta, cada pívot con el nombre de su equipo?</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Filas o columnas ============ -->
+<section>
+  <h2>Combinar dos tablas: columnas o filas</h2>
+  <svg class="diag" viewBox="0 0 1000 420" style="max-height:540px;" aria-label="JOIN pone columnas al lado; UNION pone filas debajo">
+    <!-- Tablas de partida -->
+    <text x="384" y="30" text-anchor="middle" class="ti-izq" font-size="20">Tabla A</text>
+    <g transform="translate(330,40)"><rect width="108" height="22" fill="url(#pAh)"/><rect y="22" width="108" height="66" fill="url(#pA)"/><rect width="108" height="88" fill="none" stroke="#0b6e99" stroke-width="2"/></g>
+    <text x="616" y="30" text-anchor="middle" class="ti-der" font-size="20">Tabla B</text>
+    <g transform="translate(562,40)"><rect width="108" height="22" fill="url(#pBh)"/><rect y="22" width="108" height="66" fill="url(#pB)"/><rect width="108" height="88" fill="none" stroke="#a8650f" stroke-width="2"/></g>
+    <text x="500" y="172" text-anchor="middle" font-size="22" class="tit">¿Qué se pone junto: las columnas o las filas?</text>
+
+    <!-- JOIN -->
+    <g class="fragment">
+      <path d="M420 185 C 340 200, 260 205, 240 228" class="flecha"/>
+      <g transform="translate(122,240)">
+        <rect width="108" height="22" fill="url(#pAh)"/><rect y="22" width="108" height="66" fill="url(#pA)"/>
+        <rect x="108" width="108" height="22" fill="url(#pBh)"/><rect x="108" y="22" width="108" height="66" fill="url(#pB)"/>
+        <rect width="216" height="88" fill="none" stroke="#5b6472" stroke-width="2"/>
+      </g>
+      <path d="M124 346 H336" class="flecha2"/>
+      <text x="230" y="378" text-anchor="middle" font-size="22"><tspan class="tit">JOIN</tspan>: columnas al lado, resultado más ancho</text>
+      <text x="230" y="404" text-anchor="middle" font-size="18" class="gris">necesita una columna común: la clave</text>
+    </g>
+
+    <!-- UNION -->
+    <g class="fragment">
+      <path d="M580 185 C 660 200, 700 205, 712 226" class="flecha"/>
+      <g transform="translate(660,236)">
+        <rect width="108" height="22" fill="url(#pAh)"/><rect y="22" width="108" height="66" fill="url(#pA)"/>
+        <rect y="88" width="108" height="66" fill="url(#pB)"/>
+        <rect width="108" height="154" fill="none" stroke="#5b6472" stroke-width="2"/>
+      </g>
+      <path d="M790 238 V388" class="flecha2"/>
+      <text x="808" y="300" font-size="22"><tspan class="tit">UNION</tspan>: filas debajo,</text>
+      <text x="808" y="326" font-size="22">resultado más largo</text>
+      <text x="808" y="356" font-size="18" class="gris">necesita el mismo</text>
+      <text x="808" y="378" font-size="18" class="gris">número de columnas</text>
+    </g>
+  </svg>
+</section>
+
+<!-- ============ Conectar ============ -->
+<section>
+  <h2>Dos tablas conectadas por una columna común</h2>
+  <svg class="diag" viewBox="0 0 900 400" style="max-height:540px;" aria-label="cliente y pedido unidos por id e id_cliente">
+    <text x="195" y="20" text-anchor="middle" class="ti-izq" font-size="20">cliente</text>
+    <g class="t-izq">
+      <rect x="100" y="30" width="190" height="204" class="borde"/>
+      <rect x="100" y="30" width="190" height="34" class="cab"/>
+      <path d="M100 98H290M100 132H290M100 166H290M100 200H290M230 30V234" class="rej"/>
+    </g>
+    <g font-size="19">
+      <text x="110" y="53" class="tit">nombre</text><text x="260" y="53" class="tit" text-anchor="middle">id</text>
+      <text x="110" y="87">Maria</text><text x="260" y="87" class="mono" text-anchor="middle">1</text>
+      <text x="110" y="121">John</text><text x="260" y="121" class="mono" text-anchor="middle">2</text>
+      <text x="110" y="155">Georg</text><text x="260" y="155" class="mono" text-anchor="middle">3</text>
+      <text x="110" y="189">Martin</text><text x="260" y="189" class="mono" text-anchor="middle">4</text>
+      <text x="110" y="223">Peter</text><text x="260" y="223" class="mono" text-anchor="middle">5</text>
+    </g>
+
+    <text x="670" y="20" text-anchor="middle" class="ti-der" font-size="20">pedido</text>
+    <g class="t-der">
+      <rect x="560" y="30" width="220" height="170" class="borde"/>
+      <rect x="560" y="30" width="220" height="34" class="cab"/>
+      <path d="M560 98H780M560 132H780M560 166H780M670 30V200" class="rej"/>
+    </g>
+    <g font-size="19">
+      <text x="615" y="53" class="tit" text-anchor="middle">id_cliente</text><text x="725" y="53" class="tit" text-anchor="middle">id_pedido</text>
+      <text x="615" y="87" class="mono" text-anchor="middle">1</text><text x="725" y="87" class="mono" text-anchor="middle">1001</text>
+      <text x="615" y="121" class="mono" text-anchor="middle">2</text><text x="725" y="121" class="mono" text-anchor="middle">1002</text>
+      <text x="615" y="155" class="mono" text-anchor="middle">3</text><text x="725" y="155" class="mono" text-anchor="middle">1003</text>
+      <text x="615" y="189" class="mono" text-anchor="middle">6</text><text x="725" y="189" class="mono" text-anchor="middle">1004</text>
+    </g>
+
+    <g class="fragment conexion">
+      <text x="425" y="52" text-anchor="middle" font-size="18" class="gris">id = id_cliente</text>
+      <line x1="290" y1="81" x2="560" y2="81"/><circle cx="294" cy="81" r="5"/><circle cx="556" cy="81" r="5"/>
+      <line x1="290" y1="115" x2="560" y2="115"/><circle cx="294" cy="115" r="5"/><circle cx="556" cy="115" r="5"/>
+      <line x1="290" y1="149" x2="560" y2="149"/><circle cx="294" cy="149" r="5"/><circle cx="556" cy="149" r="5"/>
+    </g>
+    <g class="fragment" font-size="18">
+      <text x="304" y="189" class="rojo">✗ sin pareja</text>
+      <text x="304" y="223" class="rojo">✗ sin pareja</text>
+      <text x="546" y="189" class="rojo" text-anchor="end">sin pareja ✗</text>
+    </g>
+
+    <g class="fragment">
+      <text x="300" y="283" text-anchor="end" font-size="20" class="tit">resultado</text>
+      <rect x="310" y="292" width="170" height="90" fill="#e3f1f8"/>
+      <rect x="480" y="292" width="110" height="90" fill="#fbf1dc"/>
+      <g class="t-res">
+        <rect x="310" y="262" width="280" height="120" fill="none" stroke="#5b6472" stroke-width="2"/>
+        <rect x="310" y="262" width="280" height="30" class="cab"/>
+        <path d="M310 322H590M310 352H590M370 262V382M480 262V382" class="rej"/>
+      </g>
+      <g font-size="18">
+        <text x="340" y="283" class="tit" text-anchor="middle">id</text><text x="380" y="283" class="tit">nombre</text><text x="535" y="283" class="tit" text-anchor="middle">id_pedido</text>
+        <text x="340" y="313" class="mono" text-anchor="middle">1</text><text x="380" y="313">Maria</text><text x="535" y="313" class="mono" text-anchor="middle">1001</text>
+        <text x="340" y="343" class="mono" text-anchor="middle">2</text><text x="380" y="343">John</text><text x="535" y="343" class="mono" text-anchor="middle">1002</text>
+        <text x="340" y="373" class="mono" text-anchor="middle">3</text><text x="380" y="373">Georg</text><text x="535" y="373" class="mono" text-anchor="middle">1003</text>
+      </g>
+    </g>
+  </svg>
+</section>
+
+<!-- ============ Para qué ============ -->
+<section>
+  <h2>Para qué se usa un JOIN</h2>
+  <svg class="diag" viewBox="0 0 1000 470" style="max-height:550px;" aria-label="Recombinar, enriquecer y comprobar existencia">
+    <!-- 1 Recombinar -->
+    <g>
+      <text x="20" y="52" font-size="21" class="tit">1 · Recombinar</text>
+      <text x="20" y="80" font-size="16" class="gris">juntar lo que el diseño</text>
+      <text x="20" y="102" font-size="16" class="gris">repartió en varias tablas</text>
+      <g transform="translate(270,30) scale(.7)"><rect width="108" height="22" fill="url(#pAh)"/><rect y="22" width="108" height="66" fill="url(#pA)"/><rect width="108" height="88" fill="none" stroke="#0b6e99" stroke-width="2"/></g>
+      <g transform="translate(366,30) scale(.7)"><rect width="72" height="22" fill="url(#pBh)"/><rect y="22" width="72" height="66" fill="url(#pB)"/><rect width="72" height="88" fill="none" stroke="#a8650f" stroke-width="2"/></g>
+      <g transform="translate(437,30) scale(.7)"><rect width="72" height="22" fill="url(#pCh)"/><rect y="22" width="72" height="66" fill="url(#pC)"/><rect width="72" height="88" fill="none" stroke="#4a7a4a" stroke-width="2"/></g>
+      <text x="308" y="114" text-anchor="middle" font-size="16" class="gris">cliente</text>
+      <text x="391" y="114" text-anchor="middle" font-size="16" class="gris">pedido</text>
+      <text x="462" y="114" text-anchor="middle" font-size="16" class="gris">dirección</text>
+      <path d="M512 61 H590" class="flecha"/>
+      <g transform="translate(610,30) scale(.7)">
+        <rect width="108" height="22" fill="url(#pAh)"/><rect y="22" width="108" height="66" fill="url(#pA)"/>
+        <rect x="108" width="72" height="22" fill="url(#pBh)"/><rect x="108" y="22" width="72" height="66" fill="url(#pB)"/>
+        <rect x="180" width="72" height="22" fill="url(#pCh)"/><rect x="180" y="22" width="72" height="66" fill="url(#pC)"/>
+        <rect width="252" height="88" fill="none" stroke="#5b6472" stroke-width="2"/>
+      </g>
+      <text x="698" y="114" text-anchor="middle" font-size="16" class="gris">todo en un resultado</text>
+    </g>
+    <line x1="20" y1="140" x2="980" y2="140" stroke="#c9cfd8" stroke-dasharray="6 6"/>
+
+    <!-- 2 Enriquecer -->
+    <g class="fragment">
+      <text x="20" y="200" font-size="21" class="tit">2 · Enriquecer</text>
+      <text x="20" y="228" font-size="16" class="gris">añadir a la tabla principal</text>
+      <text x="20" y="250" font-size="16" class="gris">un dato de otra tabla</text>
+      <g transform="translate(270,175) scale(.7)"><rect width="180" height="22" fill="url(#pAh)"/><rect y="22" width="180" height="66" fill="url(#pA)"/><rect width="180" height="88" fill="none" stroke="#0b6e99" stroke-width="2"/></g>
+      <g transform="translate(420,175) scale(.7)"><rect width="36" height="22" fill="url(#pBh)"/><rect y="22" width="36" height="66" fill="url(#pB)"/><rect width="36" height="88" fill="none" stroke="#a8650f" stroke-width="2"/></g>
+      <text x="333" y="259" text-anchor="middle" font-size="16" class="gris">principal</text>
+      <text x="433" y="259" text-anchor="middle" font-size="16" class="gris">referencia</text>
+      <path d="M512 206 H590" class="flecha"/>
+      <g transform="translate(610,175) scale(.7)">
+        <rect width="180" height="22" fill="url(#pAh)"/><rect y="22" width="180" height="66" fill="url(#pA)"/>
+        <rect x="180" width="36" height="22" fill="url(#pBh)"/><rect x="180" y="22" width="36" height="66" fill="url(#pB)"/>
+        <rect width="216" height="88" fill="none" stroke="#5b6472" stroke-width="2"/>
+      </g>
+      <text x="686" y="259" text-anchor="middle" font-size="16" class="gris">la principal con un dato más</text>
+    </g>
+    <line x1="20" y1="285" x2="980" y2="285" stroke="#c9cfd8" stroke-dasharray="6 6"/>
+
+    <!-- 3 Comprobar existencia -->
+    <g class="fragment">
+      <text x="20" y="345" font-size="21" class="tit">3 · Comprobar existencia</text>
+      <text x="20" y="373" font-size="16" class="gris">quedarse con las filas que tienen</text>
+      <text x="20" y="395" font-size="16" class="gris">(o no tienen) pareja en otra tabla</text>
+      <g transform="translate(270,315) scale(.7)"><rect width="180" height="22" fill="url(#pAh)"/><rect y="22" width="180" height="88" fill="url(#pA)"/><rect width="180" height="110" fill="none" stroke="#0b6e99" stroke-width="2"/></g>
+      <g transform="translate(420,315) scale(.7)"><rect width="72" height="22" fill="url(#pBh)"/><rect y="22" width="72" height="66" fill="url(#pB)"/><rect width="72" height="88" fill="none" stroke="#a8650f" stroke-width="2"/></g>
+      <text x="333" y="414" text-anchor="middle" font-size="16" class="gris">principal</text>
+      <text x="445" y="414" text-anchor="middle" font-size="16" class="gris">solo para comprobar</text>
+      <path d="M512 353 H590" class="flecha"/>
+      <g transform="translate(610,315) scale(.7)">
+        <rect width="180" height="22" fill="url(#pAh)"/><rect y="22" width="180" height="88" fill="url(#pA)"/>
+        <rect width="180" height="110" fill="none" stroke="#5b6472" stroke-width="2"/>
+        <path d="M-8 55 H188 M-8 99 H188" stroke="#a8321e" stroke-width="4"/>
+      </g>
+      <text x="673" y="414" text-anchor="middle" font-size="16" class="gris">menos filas, las mismas columnas</text>
+    </g>
+  </svg>
+</section>
+
+<!-- ============ Izquierda y derecha ============ -->
+<section>
+  <h2>Tabla izquierda y tabla derecha</h2>
+  <svg class="diag venn" viewBox="0 0 660 300" style="max-height:300px;" aria-label="A, tabla izquierda; B, tabla derecha">
+    <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+    <text x="220" y="164" class="letra a" text-anchor="middle">A</text><text x="440" y="164" class="letra b" text-anchor="middle">B</text>
+    <text x="10" y="40" class="rot a">izquierda</text><text x="10" y="66" class="rot">la tabla del FROM</text>
+    <text x="650" y="40" class="rot b" text-anchor="end">derecha</text><text x="650" y="66" class="rot" text-anchor="end">la tabla del JOIN</text>
+  </svg>
+  <div class="fragment" style="display:grid; grid-template-columns:repeat(3,1fr); gap:1em; margin-top:.4em;">
+    <div class="tipo">
+      <svg class="venn venn-mini" viewBox="140 30 380 240"><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+      <b>Lo que casa</b><span>filas con pareja en las dos tablas</span>
+    </div>
+    <div class="tipo">
+      <svg class="venn venn-mini" viewBox="140 30 380 240"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+      <b>Todo lo de una tabla</b><span>con pareja o sin ella</span>
+    </div>
+    <div class="tipo">
+      <svg class="venn venn-mini" viewBox="140 30 380 240"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+      <b>Lo que no casa</b><span>filas de una tabla sin pareja en la otra</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Tipos ============ -->
+<section>
+  <h2>Tipos de JOIN</h2>
+  <div class="tipos">
+    <div class="grupo">Básicos</div>
+    <div class="tipo hoy">
+      <svg class="venn venn-mini" viewBox="140 30 380 240"><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+      <b>INNER JOIN</b><span>solo lo que casa</span>
+    </div>
+    <div class="tipo hoy">
+      <svg class="venn venn-mini" viewBox="140 30 380 240"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+      <b>LEFT JOIN</b><span>todo A y lo que casa de B</span>
+    </div>
+    <div class="tipo hoy">
+      <svg class="venn venn-mini" viewBox="140 30 380 240"><circle cx="390" cy="150" r="110" mask="url(#vSinA)" class="r-b"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+      <b>RIGHT JOIN</b><span>todo B y lo que casa de A</span>
+    </div>
+    <div class="tipo hoy">
+      <svg class="venn venn-mini" viewBox="140 30 380 240"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="390" cy="150" r="110" mask="url(#vSinA)" class="r-b"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+      <b>FULL JOIN</b><span>todo A y todo B</span>
+    </div>
+    <div class="grupo fragment" data-fragment-index="1">Avanzados</div>
+    <div class="tipo hoy fragment" data-fragment-index="1">
+      <svg class="venn venn-mini" viewBox="140 30 380 240"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+      <b>LEFT ANTI JOIN</b><span>A sin pareja en B</span>
+    </div>
+    <div class="tipo fragment" data-fragment-index="1">
+      <svg class="venn venn-mini" viewBox="140 30 380 240"><circle cx="390" cy="150" r="110" mask="url(#vSinA)" class="r-b"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+      <b>RIGHT ANTI JOIN</b><span>B sin pareja en A</span>
+    </div>
+    <div class="tipo fragment" data-fragment-index="1">
+      <svg class="venn venn-mini" viewBox="140 30 380 240"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="390" cy="150" r="110" mask="url(#vSinA)" class="r-b"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+      <b>FULL ANTI JOIN</b><span>lo que no casa de las dos</span>
+    </div>
+    <div class="tipo fragment" data-fragment-index="1">
+      <svg class="venn venn-mini" viewBox="140 30 380 240" aria-label="Cada fila con cada fila">
+        <g stroke="#5b6472" stroke-width="2">
+          <line x1="250" y1="80" x2="410" y2="80"/><line x1="250" y1="80" x2="410" y2="150"/><line x1="250" y1="80" x2="410" y2="220"/>
+          <line x1="250" y1="150" x2="410" y2="80"/><line x1="250" y1="150" x2="410" y2="150"/><line x1="250" y1="150" x2="410" y2="220"/>
+          <line x1="250" y1="220" x2="410" y2="80"/><line x1="250" y1="220" x2="410" y2="150"/><line x1="250" y1="220" x2="410" y2="220"/>
+        </g>
+        <g fill="#0b6e99"><circle cx="250" cy="80" r="12"/><circle cx="250" cy="150" r="12"/><circle cx="250" cy="220" r="12"/></g>
+        <g fill="#a8650f"><circle cx="410" cy="80" r="12"/><circle cx="410" cy="150" r="12"/><circle cx="410" cy="220" r="12"/></g>
+      </svg>
+      <b>CROSS JOIN</b><span>cada fila con cada fila</span>
+    </div>
+  </div>
+  <p class="nota">Con borde azul, los que se ven hoy.</p>
+</section>
+
+<!-- ============ Sin JOIN ============ -->
+<section>
+  <h2>Sin JOIN: dos consultas, dos resultados</h2>
+  <pre style="width:60%;"><code class="language-sql" data-trim>
+SELECT id_jugador, nombre, posicion, id_equipo FROM jugador;
+SELECT id_equipo, nombre, ciudad FROM equipo;
+  </code></pre>
+  <div class="cols" style="margin-top:.5em;">
+    <div>
+      <p style="font-size:.6em; margin:0 0 .2em;"><strong>Resultado 1</strong> · 48 filas</p>
+      <table class="res compacta">
+        <tr><th>id_jugador</th><th>nombre</th><th>posicion</th><th>id_equipo</th></tr>
+        <tr><td class="n">1</td><td>Hamza Serrano</td><td>portero</td><td class="n">1</td></tr>
+        <tr><td class="n">2</td><td>Darío El Amrani</td><td>portero</td><td class="n">1</td></tr>
+        <tr><td class="n">3</td><td>Iván Ramos</td><td>cierre</td><td class="n">1</td></tr>
+        <tr><td class="nulo">…</td><td class="nulo">…</td><td class="nulo">…</td><td class="nulo">…</td></tr>
+      </table>
+    </div>
+    <div>
+      <p style="font-size:.6em; margin:0 0 .2em;"><strong>Resultado 2</strong> · 6 filas</p>
+      <table class="res compacta">
+        <tr><th>id_equipo</th><th>nombre</th><th>ciudad</th></tr>
+        <tr><td class="n">1</td><td>CD Moncayo</td><td>Tarazona</td></tr>
+        <tr><td class="n">2</td><td>Atlético Ebro</td><td>Zaragoza</td></tr>
+        <tr><td class="n">3</td><td>Huesca Sala</td><td>Huesca</td></tr>
+        <tr><td class="n">4</td><td>Teruel Mudéjar FS</td><td>Teruel</td></tr>
+        <tr><td class="n">5</td><td>Delicias FS</td><td>Zaragoza</td></tr>
+        <tr><td class="n">6</td><td>Cinco Villas FS</td><td>Ejea de los Caballeros</td></tr>
+      </table>
+    </div>
+  </div>
+  <p class="nota">Para saber el equipo de un jugador hay que mirar su <code>id_equipo</code> en un
+    resultado y buscarlo en el otro.</p>
+</section>
+
+<!-- ============ INNER: definición y sintaxis ============ -->
+<section>
+  <div class="etiqueta">INNER JOIN</div>
+  <h2>INNER JOIN: solo las filas que casan</h2>
+  <div class="cols">
+    <svg class="diag venn venn-grande" viewBox="0 0 660 320" aria-label="INNER JOIN: intersección">
+      <circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i fragment"/>
+      <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+      <text x="215" y="164" class="letra a" text-anchor="middle">A</text><text x="445" y="164" class="letra b" text-anchor="middle">B</text>
+      <g class="fragment">
+        <text x="10" y="300" class="rot a">de A: solo lo que casa</text>
+        <text x="650" y="300" class="rot b" text-anchor="end">de B: solo lo que casa</text>
+      </g>
+    </svg>
+    <div>
+      <div class="sintaxis">
+        <div class="lin"><code>SELECT …</code></div>
+        <div class="lin"><code>FROM A</code><span class="anota fragment">tabla izquierda</span></div>
+        <div class="lin"><code>INNER JOIN B</code><span class="anota fragment">tabla derecha. <code>JOIN</code> a secas es <code>INNER JOIN</code>; se escribe el tipo</span></div>
+        <div class="lin"><code>ON A.clave = B.clave</code><span class="anota fragment">cómo se casan las filas: clave ajena = clave primaria</span></div>
+      </div>
+      <p class="fragment" style="font-size:.66em; margin-top:.8em;"><code>FROM B INNER JOIN A</code> da
+        el mismo resultado: en INNER JOIN el orden de las tablas no importa.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Datos del ejemplo ============ -->
+<section>
+  <h2>Los datos del ejemplo en MariaDB</h2>
+  <pre><code class="language-sql" data-trim>
+CREATE DATABASE tienda;
+USE tienda;
+CREATE TABLE cliente (id INT PRIMARY KEY, nombre VARCHAR(30), pais VARCHAR(30), puntos INT);
+CREATE TABLE pedido  (id_pedido INT PRIMARY KEY, id_cliente INT, fecha DATE, importe INT);
+-- pedido.id_cliente sin FOREIGN KEY, a propósito: el pedido 1004 es del cliente 6, que no existe
+
+INSERT INTO cliente VALUES
+  (1, 'Maria', 'Germany', 350), (2, 'John', 'USA', 900), (3, 'Georg', 'UK', 750),
+  (4, 'Martin', 'Germany', 500), (5, 'Peter', 'USA', 0);
+INSERT INTO pedido VALUES
+  (1001, 1, '2021-01-11', 35), (1002, 2, '2021-04-05', 15),
+  (1003, 3, '2021-06-18', 20), (1004, 6, '2021-08-31', 10);
+  </code></pre>
+  <p class="nota">Cinco clientes y cuatro pedidos. Martin y Peter no tienen pedidos. El pedido 1004
+    no tiene cliente.</p>
+</section>
+
+<!-- ============ INNER: fila a fila ============ -->
+<section>
+  <div class="etiqueta">INNER JOIN</div>
+  <h2>INNER JOIN fila a fila</h2>
+  <p class="consulta"><code>SELECT c.id, c.nombre, p.id_pedido, p.importe FROM cliente c INNER JOIN pedido p ON c.id = p.id_cliente;</code></p>
+  <div class="anim">
+    <table class="izq">
+      <caption>cliente</caption>
+      <tr><th>id</th><th>nombre</th></tr>
+      <tr class="fragment custom resalta" data-fragment-index="1"><td>1</td><td>Maria</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="2"><td>2</td><td>John</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="3"><td>3</td><td>Georg</td></tr>
+      <tr class="fragment custom falla" data-fragment-index="4"><td>4</td><td>Martin</td></tr>
+      <tr class="fragment custom falla" data-fragment-index="5"><td>5</td><td>Peter</td></tr>
+    </table>
+    <table class="der">
+      <caption>pedido</caption>
+      <tr><th>id_pedido</th><th>id_cliente</th><th>importe</th></tr>
+      <tr class="fragment custom resalta" data-fragment-index="1"><td>1001</td><td>1</td><td>35</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="2"><td>1002</td><td>2</td><td>15</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="3"><td>1003</td><td>3</td><td>20</td></tr>
+      <tr class="fragment custom falla" data-fragment-index="6"><td>1004</td><td>6</td><td>10</td></tr>
+    </table>
+    <table class="resul">
+      <caption>resultado</caption>
+      <tr><th>id</th><th>nombre</th><th>id_pedido</th><th>importe</th></tr>
+      <tr class="fragment" data-fragment-index="1"><td class="ci">1</td><td class="ci">Maria</td><td class="cd">1001</td><td class="cd">35</td></tr>
+      <tr class="fragment" data-fragment-index="2"><td class="ci">2</td><td class="ci">John</td><td class="cd">1002</td><td class="cd">15</td></tr>
+      <tr class="fragment" data-fragment-index="3"><td class="ci">3</td><td class="ci">Georg</td><td class="cd">1003</td><td class="cd">20</td></tr>
+    </table>
+  </div>
+  <div class="pasos r-stack">
+    <p class="fragment fade-out" data-fragment-index="1">Para cada cliente se buscan los pedidos con el mismo id.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="1">Cliente 1: el pedido 1001 tiene <code>id_cliente</code> 1. Sale la fila.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="2">Cliente 2: el pedido 1002. Sale la fila.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="3">Cliente 3: el pedido 1003. Sale la fila.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="4">Cliente 4: ningún pedido con <code>id_cliente</code> 4. No sale.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="5">Cliente 5: tampoco tiene pedido. No sale.</p>
+    <p class="fragment" data-fragment-index="6">El pedido 1004 es del cliente 6, que no existe. No sale. Resultado: 3 filas.</p>
+  </div>
+</section>
+
+<!-- ============ INNER en MariaDB · con sus ejercicios debajo ============ -->
+<section>
+<section>
+  <div class="etiqueta">INNER JOIN</div>
+  <h2>INNER JOIN en MariaDB</h2>
+  <div class="cols">
+    <div>
+      <pre><code class="language-sql" data-trim>
+SELECT c.id, c.nombre, p.id_pedido, p.importe
+FROM cliente c
+INNER JOIN pedido p ON c.id = p.id_cliente;
+      </code></pre>
+      <table class="res">
+        <tr><th>id</th><th>nombre</th><th>id_pedido</th><th>importe</th></tr>
+        <tr><td class="n">1</td><td>Maria</td><td class="n">1001</td><td class="n">35</td></tr>
+        <tr><td class="n">2</td><td>John</td><td class="n">1002</td><td class="n">15</td></tr>
+        <tr><td class="n">3</td><td>Georg</td><td class="n">1003</td><td class="n">20</td></tr>
+      </table>
+    </div>
+    <div>
+      <pre><code class="language-sql" data-trim>
+-- En la liga: cada pívot con su equipo
+SELECT j.nombre, j.dorsal, e.nombre AS equipo
+FROM jugador j
+INNER JOIN equipo e ON j.id_equipo = e.id_equipo
+WHERE j.posicion = 'pívot'
+ORDER BY e.nombre;
+      </code></pre>
+      <table class="res">
+        <tr><th>nombre</th><th>dorsal</th><th>equipo</th></tr>
+        <tr><td>Izan Castro</td><td class="n">9</td><td>Atlético Ebro</td></tr>
+        <tr><td>Bruno Benedí</td><td class="n">11</td><td>CD Moncayo</td></tr>
+        <tr><td>Andrei Serrano</td><td class="n">16</td><td>Cinco Villas FS</td></tr>
+        <tr><td>Gonzalo Lafuente</td><td class="n">4</td><td>Delicias FS</td></tr>
+        <tr><td>Unai Campos</td><td class="n">9</td><td>Huesca Sala</td></tr>
+        <tr><td>Víctor Gil</td><td class="n">3</td><td>Teruel Mudéjar FS</td></tr>
+      </table>
+    </div>
+  </div>
+  <p class="nota">El <code>WHERE</code> y el <code>ORDER BY</code> van después de los JOIN, como en
+    una consulta de una tabla.</p>
+</section>
+  <!-- Ejercicio 1 -->
+  <section class="enunciado">
+    <div class="etiqueta ej">Ejercicio 1 · INNER JOIN</div>
+    <h2>Predecir antes de ejecutar</h2>
+    <div class="ej-grid">
+      <div>
+    <pre><code class="language-sql" data-trim>
+SELECT c.nombre, p.importe
+FROM pedido p
+INNER JOIN cliente c ON c.id = p.id_cliente;
+    </code></pre>
+    <ol>
+      <li>¿Cuántas filas devuelve?</li>
+      <li>¿Sale el pedido 1004? ¿Sale Martin?</li>
+      <li>¿Cambia algo respecto a <code>FROM cliente c INNER JOIN pedido p</code>?</li>
+    </ol>
+      </div>
+      <div class="datos">
+        <table><caption>pedido</caption><tr><th class="pk">id_pedido</th><th class="fk">id_cliente</th><th>importe</th></tr><tr><td>1001</td><td>1</td><td>35</td></tr><tr><td>1002</td><td>2</td><td>15</td></tr><tr><td>1003</td><td>3</td><td>20</td></tr><tr><td>1004</td><td>6</td><td>10</td></tr></table>
+        <table><caption>cliente</caption><tr><th class="pk">id</th><th>nombre</th></tr><tr><td>1</td><td>Maria</td></tr><tr><td>2</td><td>John</td></tr><tr><td>3</td><td>Georg</td></tr><tr><td>4</td><td>Martin</td></tr><tr><td>5</td><td>Peter</td></tr></table>
+        <p class="leyenda"><u>subrayada</u>: clave primaria · <span class="fk">en rojo</span>: clave ajena</p>
+      </div>
+    </div>
+    <p class="abajo">Solución: abajo ↓</p>
+  </section>
+  <section>
+    <div class="etiqueta ej">Ejercicio 1 · solución</div>
+    <h2>Tres filas, con cualquier orden de las tablas</h2>
+    <div class="cols">
+      <div>
+        <table class="res">
+          <tr><th>nombre</th><th>importe</th></tr>
+          <tr><td>Maria</td><td class="n">35</td></tr>
+          <tr><td>John</td><td class="n">15</td></tr>
+          <tr><td>Georg</td><td class="n">20</td></tr>
+        </table>
+        <ul style="font-size:.72em; margin-top:.6em;">
+          <li>Ni el pedido 1004 ni Martin ni Peter: no tienen pareja.</li>
+          <li>Con <code>cliente</code> en el <code>FROM</code> salen las mismas filas. En INNER JOIN el orden de las tablas no cambia el resultado.</li>
+        </ul>
+      </div>
+      <div class="tipo">
+        <svg class="venn" viewBox="140 30 380 240" style="width:100%; max-height:260px;">
+          <circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/>
+          <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+          <text x="205" y="158" class="rot a" text-anchor="middle" style="font-size:26px;">pedido</text>
+          <text x="455" y="158" class="rot b" text-anchor="middle" style="font-size:26px;">cliente</text>
+        </svg>
+        <b>Solo lo que casa</b>
+      </div>
+    </div>
+  </section>
+  <!-- Ejercicio 2 -->
+  <section class="enunciado">
+    <div class="etiqueta ej">Ejercicio 2 · INNER JOIN en la liga</div>
+    <h2>Goles del minuto 38 en adelante</h2>
+    <div class="ej-grid">
+      <div>
+    <ul>
+      <li>Minuto, nombre del goleador y su posición.</li>
+      <li>Ordenados por minuto.</li>
+      <li>Tablas: <code>gol</code> y <code>jugador</code>. ¿Cuál va en el <code>FROM</code>?</li>
+    </ul>
+      </div>
+      <div class="datos">
+        <table><caption>gol</caption><tr><th class="pk">id_gol</th><th class="fk">id_partido</th><th class="fk">id_jugador</th><th>minuto</th></tr><tr><td>1</td><td>1</td><td>46</td><td>20</td></tr><tr><td>2</td><td>1</td><td>7</td><td>23</td></tr><tr><td>3</td><td>1</td><td>8</td><td>30</td></tr><tr><td class="mas" colspan="4">… 68 filas en total</td></tr></table>
+        <table><caption>jugador</caption><tr><th class="pk">id_jugador</th><th>nombre</th><th>posicion</th><th class="fk">id_equipo</th></tr><tr><td>1</td><td>Hamza Serrano</td><td>portero</td><td>1</td></tr><tr><td>2</td><td>Darío El Amrani</td><td>portero</td><td>1</td></tr><tr><td>3</td><td>Iván Ramos</td><td>cierre</td><td>1</td></tr><tr><td>4</td><td>Marcos Ramos</td><td>cierre</td><td>1</td></tr><tr><td class="mas" colspan="4">… 48 filas en total</td></tr></table>
+        <p class="leyenda"><u>subrayada</u>: clave primaria · <span class="fk">en rojo</span>: clave ajena</p>
+      </div>
+    </div>
+    <p class="abajo">Solución: abajo ↓</p>
+  </section>
+  <section>
+    <div class="etiqueta ej">Ejercicio 2 · solución</div>
+    <h2>Goles del minuto 38 en adelante</h2>
+    <div class="cols">
+      <div>
+        <pre><code class="language-sql" data-trim>
+SELECT g.minuto, j.nombre, j.posicion
+FROM gol g
+INNER JOIN jugador j ON g.id_jugador = j.id_jugador
+WHERE g.minuto &gt;= 38
+ORDER BY g.minuto;
+        </code></pre>
+        <table class="res">
+          <tr><th>minuto</th><th>nombre</th><th>posicion</th></tr>
+          <tr><td class="n">38</td><td>Gonzalo Lafuente</td><td>pívot</td></tr>
+          <tr><td class="n">39</td><td>Izan Castro</td><td>pívot</td></tr>
+          <tr><td class="n">39</td><td>Gonzalo Lafuente</td><td>pívot</td></tr>
+          <tr><td class="n">40</td><td>Hugo Bielsa</td><td>ala</td></tr>
+          <tr><td class="n">40</td><td>Pau Domínguez</td><td>ala</td></tr>
+        </table>
+      </div>
+      <div>
+        <svg class="rel" viewBox="0 0 560 160" aria-label="gol.id_jugador apunta a jugador.id_jugador">
+          <g class="t-izq"><rect x="10" y="20" width="200" height="102" class="borde"/><rect x="10" y="20" width="200" height="34" class="cab"/><path d="M10 88H210" class="rej"/></g>
+          <text x="110" y="44" text-anchor="middle" class="ti-izq" font-size="21">gol g</text>
+          <text x="24" y="78" font-size="19" class="mono">minuto</text><text x="24" y="112" font-size="19" class="mono">id_jugador</text>
+          <g class="t-der"><rect x="350" y="20" width="200" height="102" class="borde"/><rect x="350" y="20" width="200" height="34" class="cab"/><path d="M350 88H550" class="rej"/></g>
+          <text x="450" y="44" text-anchor="middle" class="ti-der" font-size="21">jugador j</text>
+          <text x="364" y="78" font-size="19" class="mono">id_jugador</text><text x="364" y="112" font-size="19" class="mono">nombre</text>
+          <path d="M212 105 C 270 105, 290 71, 346 71" class="flecha"/>
+          <text x="280" y="150" text-anchor="middle" font-size="17" class="gris">g.id_jugador = j.id_jugador</text>
+        </svg>
+        <ul style="font-size:.7em;">
+          <li><code>gol</code> en el <code>FROM</code>: se listan goles; <code>jugador</code> aporta el nombre.</li>
+          <li>Una fila por gol: Gonzalo Lafuente sale dos veces.</li>
+          <li>El <code>WHERE</code> filtra por una columna de <code>gol</code>, igual que sin JOIN.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ Ambiguas ============ -->
+<section>
+  <div class="etiqueta">INNER JOIN</div>
+  <h2>Columnas con el mismo nombre en las dos tablas</h2>
+  <div class="cols-6-4">
+    <div>
+      <pre><code class="language-sql" data-trim>
+SELECT nombre, dorsal
+FROM jugador
+INNER JOIN equipo
+  ON jugador.id_equipo = equipo.id_equipo;
+      </code></pre>
+      <div class="err">ERROR 1052 (23000): Column 'nombre' in field list is ambiguous</div>
+      <p style="font-size:.66em;">MariaDB no elige: da error. Se pone delante la tabla:</p>
+      <pre><code class="language-sql" data-trim>
+SELECT jugador.nombre, jugador.dorsal,
+       equipo.nombre
+      </code></pre>
+    </div>
+    <div>
+      <div class="columnas-tabla">
+        <table class="izq">
+          <tr><th style="background:var(--izq-medio);">jugador</th></tr>
+          <tr><td>id_jugador</td></tr>
+          <tr><td class="dup">nombre</td></tr>
+          <tr><td>posicion</td></tr>
+          <tr><td>dorsal</td></tr>
+          <tr><td>fecha_nacimiento</td></tr>
+          <tr><td class="dup">id_equipo</td></tr>
+        </table>
+        <table class="der">
+          <tr><th style="background:var(--der-medio);">equipo</th></tr>
+          <tr><td class="dup">id_equipo</td></tr>
+          <tr><td class="dup">nombre</td></tr>
+          <tr><td>ciudad</td></tr>
+          <tr><td>pabellon</td></tr>
+        </table>
+      </div>
+      <p class="nota">En rojo, las columnas que están en las dos tablas. <code>id_equipo</code>
+        también: por eso el <code>ON</code> ya lleva la tabla delante.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Alias ============ -->
+<section>
+  <div class="etiqueta">INNER JOIN</div>
+  <h2>Alias de tabla</h2>
+  <div class="cols-6-4">
+    <div>
+      <pre><code class="language-sql" data-trim>
+SELECT j.nombre, j.dorsal, e.nombre AS equipo
+FROM jugador j
+INNER JOIN equipo e ON j.id_equipo = e.id_equipo;
+      </code></pre>
+      <ul style="font-size:.8em;">
+        <li>El alias se pone detrás del nombre de la tabla, en el <code>FROM</code> o el <code>JOIN</code>.</li>
+        <li>En MariaDB el <code>AS</code> es opcional: <code>jugador j</code> o <code>jugador AS j</code>.</li>
+        <li>Una vez puesto, toda la consulta usa el alias.</li>
+      </ul>
+    </div>
+    <table class="res" style="font-size:.6em; margin-top:.4em;">
+      <tr><th>alias</th><th>tabla</th></tr>
+      <tr><td style="background:var(--izq-claro); font-weight:700;">j</td><td>jugador</td></tr>
+      <tr><td style="background:var(--der-claro); font-weight:700;">e</td><td>equipo</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ Misma tabla dos veces · con sus ejercicios debajo ============ -->
+<section>
+<section>
+  <div class="etiqueta">INNER JOIN</div>
+  <h2>La misma tabla dos veces: local y visitante</h2>
+  <pre><code class="language-sql" data-trim>
+SELECT p.jornada, loc.nombre AS local, p.goles_local, p.goles_visitante, vis.nombre AS visitante
+FROM partido p
+INNER JOIN equipo loc ON p.id_local     = loc.id_equipo
+INNER JOIN equipo vis ON p.id_visitante = vis.id_equipo
+WHERE p.jornada = 1;
+  </code></pre>
+  <table class="res">
+    <tr><th>jornada</th><th>local</th><th>goles_local</th><th>goles_visitante</th><th>visitante</th></tr>
+    <tr><td class="n">1</td><td>CD Moncayo</td><td class="n">4</td><td class="n">1</td><td>Cinco Villas FS</td></tr>
+    <tr><td class="n">1</td><td>Delicias FS</td><td class="n">1</td><td class="n">1</td><td>Atlético Ebro</td></tr>
+    <tr><td class="n">1</td><td>Huesca Sala</td><td class="n">2</td><td class="n">2</td><td>Teruel Mudéjar FS</td></tr>
+  </table>
+  <p class="nota"><code>partido</code> tiene dos claves ajenas a <code>equipo</code>. Se une
+    <code>equipo</code> dos veces, y aquí el alias es obligatorio.</p>
+</section>
+  <!-- Ejercicio 3 -->
+  <section class="enunciado">
+    <div class="etiqueta ej">Ejercicio 3 · la misma tabla dos veces</div>
+    <h2>Partidos que ganó el visitante</h2>
+    <div class="ej-grid ancho">
+      <div>
+    <ul>
+      <li>Jornada, nombre del local, goles de cada uno y nombre del visitante.</li>
+      <li>Solo los partidos en los que el visitante marcó más goles que el local.</li>
+      <li>Ordenados por jornada.</li>
+    </ul>
+      </div>
+      <div class="datos">
+        <table><caption>partido</caption><tr><th class="pk">id_partido</th><th>jornada</th><th class="fk">id_local</th><th class="fk">id_visitante</th><th>goles_local</th><th>goles_visitante</th></tr><tr><td>1</td><td>1</td><td>1</td><td>6</td><td>4</td><td>1</td></tr><tr><td>2</td><td>1</td><td>5</td><td>2</td><td>1</td><td>1</td></tr><tr><td>3</td><td>1</td><td>3</td><td>4</td><td>2</td><td>2</td></tr><tr><td class="mas" colspan="6">… 15 filas en total</td></tr></table>
+        <table><caption>equipo</caption><tr><th class="pk">id_equipo</th><th>nombre</th></tr><tr><td>1</td><td>CD Moncayo</td></tr><tr><td>2</td><td>Atlético Ebro</td></tr><tr><td>3</td><td>Huesca Sala</td></tr><tr><td>4</td><td>Teruel Mudéjar FS</td></tr><tr><td>5</td><td>Delicias FS</td></tr><tr><td>6</td><td>Cinco Villas FS</td></tr></table>
+        <p class="leyenda"><u>subrayada</u>: clave primaria · <span class="fk">en rojo</span>: clave ajena</p>
+      </div>
+    </div>
+    <p class="abajo">Solución: abajo ↓</p>
+  </section>
+  <section>
+    <div class="etiqueta ej">Ejercicio 3 · solución</div>
+    <h2>Partidos que ganó el visitante</h2>
+    <div class="cols-6-4" style="grid-template-columns:11fr 9fr;">
+      <div>
+        <pre class="compacto"><code class="language-sql" data-trim>
+SELECT p.jornada, loc.nombre AS local, p.goles_local,
+       p.goles_visitante, vis.nombre AS visitante
+FROM partido p
+INNER JOIN equipo loc ON p.id_local     = loc.id_equipo
+INNER JOIN equipo vis ON p.id_visitante = vis.id_equipo
+WHERE p.goles_visitante &gt; p.goles_local
+ORDER BY p.jornada;
+        </code></pre>
+        <table class="res compacta">
+          <tr><th>jornada</th><th>local</th><th>gl</th><th>gv</th><th>visitante</th></tr>
+          <tr><td class="n">2</td><td>Cinco Villas FS</td><td class="n">2</td><td class="n">4</td><td>Teruel Mudéjar FS</td></tr>
+          <tr><td class="n">3</td><td>Huesca Sala</td><td class="n">1</td><td class="n">4</td><td>Delicias FS</td></tr>
+          <tr><td class="n">3</td><td>CD Moncayo</td><td class="n">1</td><td class="n">2</td><td>Teruel Mudéjar FS</td></tr>
+          <tr><td class="n">4</td><td>Huesca Sala</td><td class="n">1</td><td class="n">2</td><td>CD Moncayo</td></tr>
+          <tr><td class="n">4</td><td>Cinco Villas FS</td><td class="n">2</td><td class="n">4</td><td>Delicias FS</td></tr>
+          <tr><td class="n">4</td><td>Teruel Mudéjar FS</td><td class="n">0</td><td class="n">1</td><td>Atlético Ebro</td></tr>
+        </table>
+      </div>
+      <div>
+        <svg class="rel" viewBox="0 0 560 240" aria-label="partido apunta dos veces a equipo">
+          <g class="t-izq"><rect x="10" y="50" width="210" height="136" class="borde"/><rect x="10" y="50" width="210" height="34" class="cab"/><path d="M10 118H220M10 152H220" class="rej"/></g>
+          <text x="115" y="74" text-anchor="middle" class="ti-izq" font-size="21">partido p</text>
+          <text x="24" y="108" font-size="19" class="mono">id_partido</text>
+          <text x="24" y="142" font-size="19" class="mono">id_local</text>
+          <text x="24" y="176" font-size="19" class="mono">id_visitante</text>
+          <g class="t-der"><rect x="350" y="10" width="200" height="68" class="borde"/><rect x="350" y="10" width="200" height="34" class="cab"/></g>
+          <text x="450" y="34" text-anchor="middle" class="ti-der" font-size="21">equipo loc</text>
+          <text x="364" y="68" font-size="19" class="mono">id_equipo</text>
+          <g class="t-der"><rect x="350" y="160" width="200" height="68" class="borde"/><rect x="350" y="160" width="200" height="34" class="cab"/></g>
+          <text x="450" y="184" text-anchor="middle" class="ti-der" font-size="21">equipo vis</text>
+          <text x="364" y="218" font-size="19" class="mono">id_equipo</text>
+          <path d="M222 135 C 290 135, 290 61, 346 61" class="flecha"/>
+          <path d="M222 169 C 290 169, 290 211, 346 211" class="flecha"/>
+        </svg>
+        <p style="font-size:.66em;">6 partidos. Una tabla <code>equipo</code> para cada clave ajena,
+          cada una con su alias.</p>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ Más de dos tablas ============ -->
+<section>
+  <div class="etiqueta">INNER JOIN</div>
+  <h2>Más de dos tablas</h2>
+  <div class="cols-6-4" style="grid-template-columns:11fr 9fr;">
+    <div>
+      <pre class="compacto"><code class="language-sql" data-trim>
+-- Goles de la jornada 1 con goleador y su equipo
+SELECT p.jornada, g.minuto,
+       j.nombre AS jugador, e.nombre AS equipo
+FROM gol g
+INNER JOIN jugador j ON g.id_jugador = j.id_jugador
+INNER JOIN equipo  e ON j.id_equipo  = e.id_equipo
+INNER JOIN partido p ON g.id_partido = p.id_partido
+WHERE p.jornada = 1
+ORDER BY g.minuto;
+      </code></pre>
+      <p style="font-size:.66em;">Cada <code>JOIN</code> añade una tabla y lleva su propio
+        <code>ON</code>. Se sigue el camino de las claves ajenas:
+        gol → jugador → equipo, gol → partido.</p>
+    </div>
+    <div>
+      <table class="res compacta">
+        <tr><th>jor.</th><th>min.</th><th>jugador</th><th>equipo</th></tr>
+        <tr><td class="n">1</td><td class="n">6</td><td>Raúl Bielsa</td><td>Teruel Mudéjar FS</td></tr>
+        <tr><td class="n">1</td><td class="n">20</td><td>Jorge Lafuente</td><td>Cinco Villas FS</td></tr>
+        <tr><td class="n">1</td><td class="n">22</td><td>Javier Herrero</td><td>Delicias FS</td></tr>
+        <tr><td class="n">1</td><td class="n">23</td><td>Mario Gómez</td><td>CD Moncayo</td></tr>
+        <tr><td class="n">1</td><td class="n">30</td><td>Bruno Benedí</td><td>CD Moncayo</td></tr>
+        <tr><td class="n">1</td><td class="n">31</td><td>Izan Castro</td><td>Atlético Ebro</td></tr>
+        <tr><td class="n">1</td><td class="n">31</td><td>Mario Gómez</td><td>CD Moncayo</td></tr>
+        <tr><td class="n">1</td><td class="n">32</td><td>Marcos Ramos</td><td>CD Moncayo</td></tr>
+        <tr><td class="n">1</td><td class="n">34</td><td>Liam Marín</td><td>Huesca Sala</td></tr>
+        <tr><td class="n">1</td><td class="n">34</td><td>Víctor Gil</td><td>Teruel Mudéjar FS</td></tr>
+        <tr><td class="n">1</td><td class="n">35</td><td>Biel Navarro</td><td>Huesca Sala</td></tr>
+      </table>
+      <p class="nota">11 filas: los 4 + 1 + 1 + 1 + 2 + 2 goles de la jornada 1.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LEFT: definición y sintaxis ============ -->
+<section>
+  <div class="etiqueta">LEFT JOIN</div>
+  <h2>LEFT JOIN: todas las filas de la izquierda</h2>
+  <div class="cols">
+    <svg class="diag venn venn-grande" viewBox="0 0 660 320" aria-label="LEFT JOIN: todo A">
+      <g class="fragment">
+        <circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/>
+        <circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/>
+      </g>
+      <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+      <text x="215" y="164" class="letra a" text-anchor="middle">A</text><text x="445" y="164" class="letra b" text-anchor="middle">B</text>
+      <g class="fragment">
+        <text x="10" y="290" class="rot a">A: todas las filas</text>
+        <text x="10" y="314" class="rot">tabla principal</text>
+        <text x="650" y="290" class="rot b" text-anchor="end">B: solo lo que casa</text>
+        <text x="650" y="314" class="rot" text-anchor="end">aporta datos si los hay</text>
+      </g>
+    </svg>
+    <div>
+      <div class="sintaxis">
+        <div class="lin"><code>SELECT …</code></div>
+        <div class="lin"><code>FROM A</code><span class="anota fragment">la tabla de la que se quieren todas las filas</span></div>
+        <div class="lin"><code>LEFT JOIN B</code><span class="anota fragment">la que aporta datos; si no hay pareja, <code>NULL</code></span></div>
+        <div class="lin"><code>ON A.clave = B.clave</code><span class="anota fragment">igual que en INNER JOIN</span></div>
+      </div>
+      <p class="fragment" style="font-size:.66em; margin-top:.8em;"><code>FROM B LEFT JOIN A</code> da
+        <strong>otro resultado</strong>: ahora el orden de las tablas importa.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LEFT: fila a fila ============ -->
+<section>
+  <div class="etiqueta">LEFT JOIN</div>
+  <h2>LEFT JOIN fila a fila</h2>
+  <p class="consulta"><code>SELECT c.id, c.nombre, p.id_pedido, p.importe FROM cliente c LEFT JOIN pedido p ON c.id = p.id_cliente;</code></p>
+  <div class="anim">
+    <table class="izq">
+      <caption>cliente</caption>
+      <tr><th>id</th><th>nombre</th></tr>
+      <tr class="fragment custom resalta" data-fragment-index="1"><td>1</td><td>Maria</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="3"><td>2</td><td>John</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="4"><td>3</td><td>Georg</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="5"><td>4</td><td>Martin</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="7"><td>5</td><td>Peter</td></tr>
+    </table>
+    <table class="der">
+      <caption>pedido</caption>
+      <tr><th>id_pedido</th><th>id_cliente</th><th>importe</th></tr>
+      <tr class="fragment custom resalta" data-fragment-index="2"><td>1001</td><td>1</td><td>35</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="3"><td>1002</td><td>2</td><td>15</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="4"><td>1003</td><td>3</td><td>20</td></tr>
+      <tr class="fragment custom falla" data-fragment-index="8"><td>1004</td><td>6</td><td>10</td></tr>
+    </table>
+    <table class="resul">
+      <caption>resultado</caption>
+      <tr><th>id</th><th>nombre</th><th>id_pedido</th><th>importe</th></tr>
+      <tr class="fragment" data-fragment-index="1"><td class="ci">1</td><td class="ci">Maria</td>
+        <td class="cd"><span class="fragment" data-fragment-index="2">1001</span></td><td class="cd"><span class="fragment" data-fragment-index="2">35</span></td></tr>
+      <tr class="fragment" data-fragment-index="3"><td class="ci">2</td><td class="ci">John</td><td class="cd">1002</td><td class="cd">15</td></tr>
+      <tr class="fragment" data-fragment-index="4"><td class="ci">3</td><td class="ci">Georg</td><td class="cd">1003</td><td class="cd">20</td></tr>
+      <tr class="fragment" data-fragment-index="5"><td class="ci">4</td><td class="ci">Martin</td>
+        <td class="cd"><span class="fragment nulo" data-fragment-index="6">NULL</span></td><td class="cd"><span class="fragment nulo" data-fragment-index="6">NULL</span></td></tr>
+      <tr class="fragment" data-fragment-index="7"><td class="ci">5</td><td class="ci">Peter</td><td class="cd nulo">NULL</td><td class="cd nulo">NULL</td></tr>
+    </table>
+  </div>
+  <div class="pasos r-stack">
+    <p class="fragment fade-out" data-fragment-index="1">Cada cliente pasa al resultado. Después se buscan sus pedidos.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="1">Maria pasa al resultado sin comprobar nada.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="2">Se busca su pedido: el 1001.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="3">John y su pedido 1002.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="4">Georg y su pedido 1003. Hasta aquí, igual que INNER JOIN.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="5">Martin también pasa al resultado.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="6">No hay pedido con <code>id_cliente</code> 4: las columnas de pedido, a <code>NULL</code>.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="7">Peter: lo mismo.</p>
+    <p class="fragment" data-fragment-index="8">El pedido 1004 no sale: de la derecha solo sale lo que casa. Resultado: 5 filas.</p>
+  </div>
+</section>
+
+<!-- ============ LEFT en MariaDB · con sus ejercicios debajo ============ -->
+<section>
+<section>
+  <div class="etiqueta">LEFT JOIN</div>
+  <h2>LEFT JOIN en MariaDB: cambiar el orden cambia el resultado</h2>
+  <div class="cols">
+    <div>
+      <pre><code class="language-sql" data-trim>
+SELECT c.id, c.nombre, p.id_pedido, p.importe
+FROM cliente c
+LEFT JOIN pedido p ON c.id = p.id_cliente;
+      </code></pre>
+      <table class="res">
+        <tr><th>id</th><th>nombre</th><th>id_pedido</th><th>importe</th></tr>
+        <tr><td class="n">1</td><td>Maria</td><td class="n">1001</td><td class="n">35</td></tr>
+        <tr><td class="n">2</td><td>John</td><td class="n">1002</td><td class="n">15</td></tr>
+        <tr><td class="n">3</td><td>Georg</td><td class="n">1003</td><td class="n">20</td></tr>
+        <tr class="marca"><td class="n">4</td><td>Martin</td><td class="nulo">NULL</td><td class="nulo">NULL</td></tr>
+        <tr class="marca"><td class="n">5</td><td>Peter</td><td class="nulo">NULL</td><td class="nulo">NULL</td></tr>
+      </table>
+      <p class="nota">Todos los clientes: 5 filas.</p>
+    </div>
+    <div class="fragment">
+      <pre><code class="language-sql" data-trim>
+SELECT c.id, c.nombre, p.id_pedido, p.importe
+FROM pedido p
+LEFT JOIN cliente c ON c.id = p.id_cliente;
+      </code></pre>
+      <table class="res">
+        <tr><th>id</th><th>nombre</th><th>id_pedido</th><th>importe</th></tr>
+        <tr><td class="n">1</td><td>Maria</td><td class="n">1001</td><td class="n">35</td></tr>
+        <tr><td class="n">2</td><td>John</td><td class="n">1002</td><td class="n">15</td></tr>
+        <tr><td class="n">3</td><td>Georg</td><td class="n">1003</td><td class="n">20</td></tr>
+        <tr class="marca"><td class="nulo">NULL</td><td class="nulo">NULL</td><td class="n">1004</td><td class="n">10</td></tr>
+      </table>
+      <p class="nota">Todos los pedidos: 4 filas. El orden del <code>ON</code> no importa; el de las
+        tablas, sí.</p>
+    </div>
+  </div>
+</section>
+  <!-- Ejercicio 4 -->
+  <section class="enunciado">
+    <div class="etiqueta ej">Ejercicio 4 · LEFT JOIN y WHERE</div>
+    <h2>Predecir antes de ejecutar</h2>
+    <div class="ej-grid">
+      <div>
+    <pre><code class="language-sql" data-trim>
+SELECT c.nombre, p.id_pedido, p.importe
+FROM cliente c
+LEFT JOIN pedido p ON c.id = p.id_cliente
+WHERE p.importe &gt; 10;
+    </code></pre>
+    <ol>
+      <li>¿Cuántas filas: 5 o 3?</li>
+      <li>¿Salen Martin y Peter?</li>
+    </ol>
+      </div>
+      <div class="datos">
+        <table><caption>cliente</caption><tr><th class="pk">id</th><th>nombre</th></tr><tr><td>1</td><td>Maria</td></tr><tr><td>2</td><td>John</td></tr><tr><td>3</td><td>Georg</td></tr><tr><td>4</td><td>Martin</td></tr><tr><td>5</td><td>Peter</td></tr></table>
+        <table><caption>pedido</caption><tr><th class="pk">id_pedido</th><th class="fk">id_cliente</th><th>importe</th></tr><tr><td>1001</td><td>1</td><td>35</td></tr><tr><td>1002</td><td>2</td><td>15</td></tr><tr><td>1003</td><td>3</td><td>20</td></tr><tr><td>1004</td><td>6</td><td>10</td></tr></table>
+        <p class="leyenda"><u>subrayada</u>: clave primaria · <span class="fk">en rojo</span>: clave ajena</p>
+      </div>
+    </div>
+    <p class="abajo">Solución: abajo ↓</p>
+  </section>
+  <section>
+    <div class="etiqueta ej">Ejercicio 4 · solución</div>
+    <h2>El WHERE deja el LEFT JOIN en un INNER JOIN</h2>
+    <div class="cols">
+      <div>
+        <table class="res">
+          <tr><th>nombre</th><th>id_pedido</th><th>importe</th></tr>
+          <tr><td>Maria</td><td class="n">1001</td><td class="n">35</td></tr>
+          <tr><td>John</td><td class="n">1002</td><td class="n">15</td></tr>
+          <tr><td>Georg</td><td class="n">1003</td><td class="n">20</td></tr>
+        </table>
+        <ul style="font-size:.7em; margin-top:.5em;">
+          <li>3 filas. Martin y Peter llegan con <code>p.importe</code> a <code>NULL</code>, y
+            <code>NULL &gt; 10</code> no es verdadero: el <code>WHERE</code> los quita.</li>
+          <li>Con la condición en el <code>ON</code> salen los 5:</li>
+        </ul>
+        <pre class="compacto"><code class="language-sql" data-trim>
+LEFT JOIN pedido p
+  ON c.id = p.id_cliente AND p.importe &gt; 10
+        </code></pre>
+      </div>
+      <div class="sol-graf">
+        <div class="tipo">
+          <svg class="venn venn-mini" viewBox="140 30 380 240" style="max-height:170px;"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+          <b>Se escribe LEFT</b>
+        </div>
+        <div class="op">→</div>
+        <div class="tipo">
+          <svg class="venn venn-mini" viewBox="140 30 380 240" style="max-height:170px;"><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg>
+          <b>Sale INNER</b>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ LEFT en la liga ============ -->
+<section>
+  <div class="etiqueta">LEFT JOIN</div>
+  <h2>Jugadores del CD Moncayo y sus goles</h2>
+  <div class="cols-6-4">
+    <div>
+      <pre><code class="language-sql" data-trim>
+SELECT j.nombre, g.id_gol, g.minuto
+FROM jugador j
+LEFT JOIN gol g ON j.id_jugador = g.id_jugador
+WHERE j.id_equipo = 1
+ORDER BY j.dorsal;
+      </code></pre>
+      <ul style="font-size:.74em;">
+        <li>8 jugadores y 11 goles: salen 13 filas.</li>
+        <li>Un jugador con tres goles sale tres veces.</li>
+        <li>Los dos porteros no han marcado: una fila cada uno, con <code>NULL</code>.</li>
+        <li>Con <code>INNER JOIN</code> saldrían 11.</li>
+      </ul>
+    </div>
+    <div>
+      <table class="res">
+        <tr><th>nombre</th><th>id_gol</th><th>minuto</th></tr>
+        <tr class="marca"><td>Hamza Serrano</td><td class="nulo">NULL</td><td class="nulo">NULL</td></tr>
+        <tr><td>Mario Gómez</td><td class="n">2</td><td class="n">23</td></tr>
+        <tr><td>Mario Gómez</td><td class="n">4</td><td class="n">31</td></tr>
+        <tr><td>Mario Gómez</td><td class="n">13</td><td class="n">13</td></tr>
+        <tr><td>Marcos Ramos</td><td class="n">5</td><td class="n">32</td></tr>
+        <tr><td>Adrián Benedí</td><td class="n">56</td><td class="n">33</td></tr>
+        <tr><td>Bruno Benedí</td><td class="n">3</td><td class="n">30</td></tr>
+        <tr><td>Bruno Benedí</td><td class="n">33</td><td class="n">13</td></tr>
+        <tr><td>Bruno Benedí</td><td class="n">46</td><td class="n">14</td></tr>
+        <tr class="marca"><td>Darío El Amrani</td><td class="nulo">NULL</td><td class="nulo">NULL</td></tr>
+        <tr><td>Iván Ramos</td><td class="n">55</td><td class="n">29</td></tr>
+        <tr><td>Gael Aznar</td><td class="n">15</td><td class="n">15</td></tr>
+        <tr><td>Gael Aznar</td><td class="n">45</td><td class="n">13</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ IS NULL · con sus ejercicios debajo ============ -->
+<section>
+<section>
+  <div class="etiqueta">LEFT JOIN + IS NULL</div>
+  <h2>Las filas de la izquierda sin pareja</h2>
+  <div class="cols-6-4">
+    <div>
+      <pre><code class="language-sql" data-trim>
+-- Jugadores que no han marcado ningún gol
+SELECT j.nombre, j.posicion
+FROM jugador j
+LEFT JOIN gol g ON j.id_jugador = g.id_jugador
+WHERE g.id_gol IS NULL;
+      </code></pre>
+      <p style="font-size:.7em;">17 filas: 12 porteros, 4 cierres y 1 ala.</p>
+      <pre class="fragment"><code class="language-sql" data-trim>
+-- Equipos que no han jugado ningún partido en casa
+SELECT e.nombre
+FROM equipo e
+LEFT JOIN partido p ON e.id_equipo = p.id_local
+WHERE p.id_partido IS NULL;            -- Atlético Ebro
+      </code></pre>
+    </div>
+    <div>
+      <svg class="diag venn" viewBox="140 20 380 260" style="max-height:200px;" aria-label="Solo la parte de A que no toca B">
+        <circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/>
+        <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+        <text x="215" y="164" class="letra a" text-anchor="middle">A</text><text x="445" y="164" class="letra b" text-anchor="middle">B</text>
+      </svg>
+      <ul style="font-size:.66em;">
+        <li>El LEFT JOIN pone <code>NULL</code> donde no hay pareja; el <code>WHERE</code> se queda solo con esas filas.</li>
+        <li>Se pregunta por una columna de la derecha que nunca es nula: su clave primaria.</li>
+        <li><code>= NULL</code> no funciona: <code>IS NULL</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+  <!-- Ejercicio 5 -->
+  <section class="enunciado">
+    <div class="etiqueta ej">Ejercicio 5 · LEFT JOIN + IS NULL</div>
+    <h2>Lo que no tiene pareja, en los dos sentidos</h2>
+    <div class="ej-grid">
+      <div>
+    <p>Con la base <code>tienda</code>:</p>
+    <ol>
+      <li>Los clientes que no tienen ningún pedido: <code>id</code> y <code>nombre</code>.</li>
+      <li>Los pedidos cuyo cliente no existe: <code>id_pedido</code>, <code>id_cliente</code> e <code>importe</code>.</li>
+    </ol>
+    <p class="fragment" style="font-size:.7em; color:var(--suave);">¿Qué tabla va en el <code>FROM</code> en cada caso?</p>
+      </div>
+      <div class="datos">
+        <table><caption>cliente</caption><tr><th class="pk">id</th><th>nombre</th></tr><tr><td>1</td><td>Maria</td></tr><tr><td>2</td><td>John</td></tr><tr><td>3</td><td>Georg</td></tr><tr><td>4</td><td>Martin</td></tr><tr><td>5</td><td>Peter</td></tr></table>
+        <table><caption>pedido</caption><tr><th class="pk">id_pedido</th><th class="fk">id_cliente</th><th>importe</th></tr><tr><td>1001</td><td>1</td><td>35</td></tr><tr><td>1002</td><td>2</td><td>15</td></tr><tr><td>1003</td><td>3</td><td>20</td></tr><tr><td>1004</td><td>6</td><td>10</td></tr></table>
+        <p class="leyenda"><u>subrayada</u>: clave primaria · <span class="fk">en rojo</span>: clave ajena</p>
+      </div>
+    </div>
+    <p class="abajo">Solución: abajo ↓</p>
+  </section>
+  <section>
+    <div class="etiqueta ej">Ejercicio 5 · solución</div>
+    <h2>Lo que no tiene pareja, en los dos sentidos</h2>
+    <div class="cols">
+      <div>
+        <pre class="compacto"><code class="language-sql" data-trim>
+SELECT c.id, c.nombre
+FROM cliente c
+LEFT JOIN pedido p ON c.id = p.id_cliente
+WHERE p.id_pedido IS NULL;
+        </code></pre>
+        <table class="res">
+          <tr><th>id</th><th>nombre</th></tr>
+          <tr><td class="n">4</td><td>Martin</td></tr>
+          <tr><td class="n">5</td><td>Peter</td></tr>
+        </table>
+        <svg class="venn" viewBox="140 30 380 240" style="width:60%; max-height:150px; display:block; margin:.4em auto 0;">
+          <circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/>
+          <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+          <text x="215" y="158" class="rot a" text-anchor="middle" style="font-size:26px;">cliente</text>
+          <text x="445" y="158" class="rot b" text-anchor="middle" style="font-size:26px;">pedido</text>
+        </svg>
+      </div>
+      <div>
+        <pre class="compacto"><code class="language-sql" data-trim>
+SELECT p.id_pedido, p.id_cliente, p.importe
+FROM pedido p
+LEFT JOIN cliente c ON c.id = p.id_cliente
+WHERE c.id IS NULL;
+        </code></pre>
+        <table class="res">
+          <tr><th>id_pedido</th><th>id_cliente</th><th>importe</th></tr>
+          <tr><td class="n">1004</td><td class="n">6</td><td class="n">10</td></tr>
+        </table>
+        <svg class="venn" viewBox="140 30 380 240" style="width:60%; max-height:150px; display:block; margin:.4em auto 0;">
+          <circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/>
+          <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+          <text x="215" y="158" class="rot a" text-anchor="middle" style="font-size:26px;">pedido</text>
+          <text x="445" y="158" class="rot b" text-anchor="middle" style="font-size:26px;">cliente</text>
+        </svg>
+      </div>
+    </div>
+    <p class="nota" style="text-align:center;">La tabla de la que se buscan las filas sin pareja va en
+      el <code>FROM</code>. El <code>IS NULL</code>, sobre la clave de la otra.</p>
+  </section>
+</section>
+
+<!-- ============ COUNT ============ -->
+<section>
+  <div class="etiqueta">LEFT JOIN + GROUP BY</div>
+  <h2>Contar con LEFT JOIN: COUNT(columna), no COUNT(*)</h2>
+  <div class="cols-6-4">
+    <div>
+      <pre><code class="language-sql" data-trim>
+SELECT j.nombre,
+       COUNT(g.id_gol) AS goles,
+       COUNT(*)        AS filas
+FROM jugador j
+LEFT JOIN gol g ON j.id_jugador = g.id_jugador
+WHERE j.id_equipo = 1
+GROUP BY j.id_jugador, j.nombre
+ORDER BY goles DESC;
+      </code></pre>
+    </div>
+    <div>
+      <table class="res">
+        <tr><th>nombre</th><th>goles</th><th>filas</th></tr>
+        <tr><td>Mario Gómez</td><td class="n">3</td><td class="n">3</td></tr>
+        <tr><td>Bruno Benedí</td><td class="n">3</td><td class="n">3</td></tr>
+        <tr><td>Gael Aznar</td><td class="n">2</td><td class="n">2</td></tr>
+        <tr><td>Marcos Ramos</td><td class="n">1</td><td class="n">1</td></tr>
+        <tr><td>Adrián Benedí</td><td class="n">1</td><td class="n">1</td></tr>
+        <tr><td>Iván Ramos</td><td class="n">1</td><td class="n">1</td></tr>
+        <tr class="marca"><td>Darío El Amrani</td><td class="n">0</td><td class="n mal">1</td></tr>
+        <tr class="marca"><td>Hamza Serrano</td><td class="n">0</td><td class="n mal">1</td></tr>
+      </table>
+    </div>
+  </div>
+  <p class="nota"><code>COUNT(*)</code> cuenta filas, y el portero sin goles tiene una fila (la de
+    los <code>NULL</code>). <code>COUNT(g.id_gol)</code> no cuenta los <code>NULL</code>: da 0.</p>
+</section>
+
+<!-- ============ COALESCE · con sus ejercicios debajo ============ -->
+<section>
+<section>
+  <div class="etiqueta">LEFT JOIN + COALESCE</div>
+  <h2>COALESCE: un valor en lugar de NULL</h2>
+  <pre class="compacto"><code class="language-sql" data-trim>
+SELECT e.nombre,
+       COUNT(p.id_partido)           AS partidos_en_casa,
+       SUM(p.goles_local)            AS goles_suma,
+       COALESCE(SUM(p.goles_local), 0) AS goles_en_casa
+FROM equipo e
+LEFT JOIN partido p ON e.id_equipo = p.id_local
+GROUP BY e.id_equipo, e.nombre
+ORDER BY e.nombre;
+  </code></pre>
+  <div class="cols">
+    <table class="res compacta">
+      <tr><th>nombre</th><th>partidos_en_casa</th><th>goles_suma</th><th>goles_en_casa</th></tr>
+      <tr class="marca"><td>Atlético Ebro</td><td class="n">0</td><td class="nulo">NULL</td><td class="n">0</td></tr>
+      <tr><td>CD Moncayo</td><td class="n">3</td><td class="n">7</td><td class="n">7</td></tr>
+      <tr><td>Cinco Villas FS</td><td class="n">4</td><td class="n">8</td><td class="n">8</td></tr>
+      <tr><td>Delicias FS</td><td class="n">2</td><td class="n">4</td><td class="n">4</td></tr>
+      <tr><td>Huesca Sala</td><td class="n">4</td><td class="n">9</td><td class="n">9</td></tr>
+      <tr><td>Teruel Mudéjar FS</td><td class="n">2</td><td class="n">6</td><td class="n">6</td></tr>
+    </table>
+    <ul style="font-size:.7em;">
+      <li><code>COALESCE(a, b)</code> devuelve <code>a</code> si no es <code>NULL</code>; si lo es, <code>b</code>.</li>
+      <li><code>COUNT</code> de nada es 0. <code>SUM</code>, <code>AVG</code>, <code>MAX</code> y <code>MIN</code> de nada son <code>NULL</code>.</li>
+    </ul>
+  </div>
+</section>
+  <!-- Ejercicio 6 -->
+  <section class="enunciado">
+    <div class="etiqueta ej">Ejercicio 6 · INNER y LEFT en la misma consulta</div>
+    <h2>Goles de cada cierre</h2>
+    <div class="ej-grid ancho">
+      <div>
+    <ul>
+      <li>Cada jugador de posición <code>cierre</code> con el nombre de su equipo y su número de goles.</li>
+      <li>También los que no han marcado, con 0.</li>
+      <li>De más a menos goles; a igualdad, por nombre.</li>
+    </ul>
+    <p class="fragment" style="font-size:.7em; color:var(--suave);">Tres tablas. ¿Qué unión es INNER y cuál LEFT?</p>
+      </div>
+      <div class="datos">
+        <table><caption>jugador</caption><tr><th class="pk">id_jugador</th><th>nombre</th><th>posicion</th><th class="fk">id_equipo</th></tr><tr><td>1</td><td>Hamza Serrano</td><td>portero</td><td>1</td></tr><tr><td>2</td><td>Darío El Amrani</td><td>portero</td><td>1</td></tr><tr><td>3</td><td>Iván Ramos</td><td>cierre</td><td>1</td></tr><tr><td>4</td><td>Marcos Ramos</td><td>cierre</td><td>1</td></tr><tr><td class="mas" colspan="4">… 48 filas en total</td></tr></table>
+        <table><caption>equipo</caption><tr><th class="pk">id_equipo</th><th>nombre</th></tr><tr><td>1</td><td>CD Moncayo</td></tr><tr><td>2</td><td>Atlético Ebro</td></tr><tr><td>3</td><td>Huesca Sala</td></tr><tr><td>4</td><td>Teruel Mudéjar FS</td></tr><tr><td>5</td><td>Delicias FS</td></tr><tr><td>6</td><td>Cinco Villas FS</td></tr></table>
+        <table><caption>gol</caption><tr><th class="pk">id_gol</th><th class="fk">id_jugador</th><th>minuto</th></tr><tr><td>1</td><td>46</td><td>20</td></tr><tr><td>2</td><td>7</td><td>23</td></tr><tr><td>3</td><td>8</td><td>30</td></tr><tr><td class="mas" colspan="3">… 68 filas en total</td></tr></table>
+        <p class="leyenda"><u>subrayada</u>: clave primaria · <span class="fk">en rojo</span>: clave ajena</p>
+      </div>
+    </div>
+    <p class="abajo">Solución: abajo ↓</p>
+  </section>
+  <section>
+    <div class="etiqueta ej">Ejercicio 6 · solución</div>
+    <h2>Goles de cada cierre</h2>
+    <div class="cols-6-4" style="grid-template-columns:11fr 9fr;">
+      <div>
+        <pre class="compacto"><code class="language-sql" data-trim>
+SELECT j.nombre, e.nombre AS equipo, COUNT(g.id_gol) AS goles
+FROM jugador j
+INNER JOIN equipo e ON j.id_equipo  = e.id_equipo
+LEFT JOIN  gol g    ON j.id_jugador = g.id_jugador
+WHERE j.posicion = 'cierre'
+GROUP BY j.id_jugador, j.nombre, e.nombre
+ORDER BY goles DESC, j.nombre;
+        </code></pre>
+        <svg class="rel" viewBox="0 0 560 240" style="max-height:190px;" aria-label="jugador con equipo por INNER y con gol por LEFT">
+          <g class="t-izq"><rect x="10" y="50" width="210" height="136" class="borde"/><rect x="10" y="50" width="210" height="34" class="cab"/><path d="M10 118H220M10 152H220" class="rej"/></g>
+          <text x="115" y="74" text-anchor="middle" class="ti-izq" font-size="21">jugador j</text>
+          <text x="24" y="108" font-size="19" class="mono">id_jugador</text>
+          <text x="24" y="142" font-size="19" class="mono">id_equipo</text>
+          <text x="24" y="176" font-size="19" class="mono">posicion</text>
+          <g class="t-der"><rect x="350" y="10" width="200" height="68" class="borde"/><rect x="350" y="10" width="200" height="34" class="cab"/></g>
+          <text x="450" y="34" text-anchor="middle" class="ti-der" font-size="21">equipo e</text>
+          <text x="364" y="68" font-size="19" class="mono">id_equipo</text>
+          <g class="t-der"><rect x="350" y="160" width="200" height="68" class="borde"/><rect x="350" y="160" width="200" height="34" class="cab"/></g>
+          <text x="450" y="184" text-anchor="middle" class="ti-der" font-size="21">gol g</text>
+          <text x="364" y="218" font-size="19" class="mono">id_jugador</text>
+          <path d="M222 135 C 290 135, 290 61, 346 61" class="flecha"/>
+          <path d="M222 101 C 300 101, 280 211, 346 211" class="flecha"/>
+          <text x="285" y="52" text-anchor="middle" font-size="18" class="tit">INNER</text>
+          <text x="300" y="196" text-anchor="middle" font-size="18" class="tit">LEFT</text>
+        </svg>
+      </div>
+      <div>
+        <table class="res compacta">
+          <tr><th>nombre</th><th>equipo</th><th>goles</th></tr>
+          <tr><td>Marco El Amrani</td><td>Teruel Mudéjar FS</td><td class="n">2</td></tr>
+          <tr><td>Iván Ramos</td><td>CD Moncayo</td><td class="n">1</td></tr>
+          <tr><td>Javier Herrero</td><td>Delicias FS</td><td class="n">1</td></tr>
+          <tr><td>Liam Marín</td><td>Huesca Sala</td><td class="n">1</td></tr>
+          <tr><td>Lucas Zapater</td><td>Delicias FS</td><td class="n">1</td></tr>
+          <tr><td>Marcos Ramos</td><td>CD Moncayo</td><td class="n">1</td></tr>
+          <tr><td>Rayan Ortiz</td><td>Atlético Ebro</td><td class="n">1</td></tr>
+          <tr><td>Rubén Martínez</td><td>Huesca Sala</td><td class="n">1</td></tr>
+          <tr class="marca"><td>Joel Castro</td><td>Atlético Ebro</td><td class="n">0</td></tr>
+          <tr class="marca"><td>Leo Sánchez</td><td>Cinco Villas FS</td><td class="n">0</td></tr>
+          <tr class="marca"><td>Mateo García</td><td>Cinco Villas FS</td><td class="n">0</td></tr>
+          <tr class="marca"><td>Sergio Royo</td><td>Teruel Mudéjar FS</td><td class="n">0</td></tr>
+        </table>
+        <p class="nota">12 cierres. <code>equipo</code> con INNER: todo jugador tiene equipo.
+          <code>gol</code> con LEFT: no todos han marcado.</p>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ Trampas LEFT ============ -->
+<section>
+  <div class="etiqueta">LEFT JOIN</div>
+  <h2>Dónde se pierden las filas del LEFT JOIN</h2>
+  <div class="cols">
+    <div class="caja">
+      <h3>Una condición sobre la derecha en el WHERE</h3>
+      <pre><code class="language-sql" data-trim>
+SELECT j.nombre, g.minuto
+FROM jugador j
+LEFT JOIN gol g ON j.id_jugador = g.id_jugador
+WHERE g.minuto &lt; 10;        -- 14 filas
+      </code></pre>
+      <p>En los jugadores sin gol, <code>g.minuto</code> es <code>NULL</code> y el
+        <code>WHERE</code> los quita: queda un INNER JOIN.</p>
+      <pre><code class="language-sql" data-trim>
+LEFT JOIN gol g ON j.id_jugador = g.id_jugador
+               AND g.minuto &lt; 10;   -- 50 filas
+      </code></pre>
+      <p>En el <code>ON</code>, filtra los goles y deja a todos los jugadores.</p>
+    </div>
+    <div class="caja">
+      <h3>Un INNER JOIN detrás de un LEFT JOIN</h3>
+      <pre><code class="language-sql" data-trim>
+FROM equipo e
+LEFT JOIN partido p ON p.id_local = e.id_equipo
+INNER JOIN gol g    ON g.id_partido = p.id_partido
+      </code></pre>
+      <p>Atlético Ebro llega con <code>p.id_partido</code> a <code>NULL</code>; el INNER
+        JOIN no le encuentra pareja y lo quita. Salen 5 pabellones, no 6.</p>
+      <p>Si la primera unión es LEFT, las siguientes que cuelgan de ella también.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RIGHT ============ -->
+<section>
+  <div class="etiqueta">RIGHT JOIN</div>
+  <h2>RIGHT JOIN: todas las filas de la derecha</h2>
+  <div class="cols">
+    <svg class="diag venn venn-grande" viewBox="0 0 660 320" aria-label="RIGHT JOIN: todo B">
+      <g class="fragment">
+        <circle cx="390" cy="150" r="110" mask="url(#vSinA)" class="r-b"/>
+        <circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/>
+      </g>
+      <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+      <text x="215" y="164" class="letra a" text-anchor="middle">A</text><text x="445" y="164" class="letra b" text-anchor="middle">B</text>
+      <g class="fragment">
+        <text x="10" y="290" class="rot a">A: solo lo que casa</text>
+        <text x="10" y="314" class="rot">aporta datos si los hay</text>
+        <text x="650" y="290" class="rot b" text-anchor="end">B: todas las filas</text>
+        <text x="650" y="314" class="rot" text-anchor="end">tabla principal</text>
+      </g>
+    </svg>
+    <div>
+      <div class="sintaxis">
+        <div class="lin"><code>SELECT …</code></div>
+        <div class="lin"><code>FROM A</code><span class="anota fragment">la que aporta datos</span></div>
+        <div class="lin"><code>RIGHT JOIN B</code><span class="anota fragment">la tabla de la que se quieren todas las filas</span></div>
+        <div class="lin"><code>ON A.clave = B.clave</code></div>
+      </div>
+      <p class="fragment" style="font-size:.66em; margin-top:.8em;">Lo contrario del LEFT JOIN. El
+        orden de las tablas importa.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RIGHT = LEFT · con sus ejercicios debajo ============ -->
+<section>
+<section>
+  <div class="etiqueta">RIGHT JOIN</div>
+  <h2>RIGHT JOIN es un LEFT JOIN con las tablas cambiadas</h2>
+  <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:.6em; align-items:center;">
+    <div class="tipo">
+      <svg class="venn" viewBox="140 30 380 240" style="width:100%; max-height:230px;">
+        <circle cx="390" cy="150" r="110" mask="url(#vSinA)" class="r-b"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/>
+        <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+        <text x="215" y="158" class="rot a" text-anchor="middle" style="font-size:26px;">cliente</text>
+        <text x="445" y="158" class="rot b" text-anchor="middle" style="font-size:26px;">pedido</text>
+      </svg>
+      <b><code>cliente RIGHT JOIN pedido</code></b>
+    </div>
+    <div class="fragment" data-fragment-index="1" style="font-size:2em; font-weight:700; color:var(--suave);">=</div>
+    <div class="tipo fragment" data-fragment-index="1">
+      <svg class="venn" viewBox="140 30 380 240" style="width:100%; max-height:230px;">
+        <circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/>
+        <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+        <text x="215" y="158" class="rot a" text-anchor="middle" style="font-size:26px;">pedido</text>
+        <text x="445" y="158" class="rot b" text-anchor="middle" style="font-size:26px;">cliente</text>
+      </svg>
+      <b><code>pedido LEFT JOIN cliente</code></b>
+    </div>
+  </div>
+  <pre class="compacto fragment" data-fragment-index="2" style="margin-top:.6em;"><code class="language-sql" data-trim>
+FROM cliente c RIGHT JOIN pedido  p ON c.id = p.id_cliente   -- 4 filas
+FROM pedido  p LEFT  JOIN cliente c ON c.id = p.id_cliente   -- las mismas 4 filas
+  </code></pre>
+  <p class="nota fragment" data-fragment-index="2" style="text-align:center; margin-top:.2em;">Se
+    escribe LEFT JOIN: la tabla principal queda arriba, en el <code>FROM</code>.</p>
+</section>
+  <!-- Ejercicio 7 -->
+  <section class="enunciado">
+    <div class="etiqueta ej">Ejercicio 7 · RIGHT JOIN</div>
+    <h2>Reescribir sin RIGHT JOIN</h2>
+    <div class="ej-grid">
+      <div>
+    <pre><code class="language-sql" data-trim>
+SELECT j.nombre, g.minuto
+FROM gol g
+RIGHT JOIN jugador j
+  ON g.id_jugador = j.id_jugador;
+    </code></pre>
+    <ol>
+      <li>Escribe una consulta con LEFT JOIN que devuelva lo mismo.</li>
+      <li>¿Cuántas filas devuelve? Pista: 68 goles y 17 jugadores sin gol.</li>
+    </ol>
+      </div>
+      <div class="datos">
+        <table><caption>gol</caption><tr><th class="pk">id_gol</th><th class="fk">id_partido</th><th class="fk">id_jugador</th><th>minuto</th></tr><tr><td>1</td><td>1</td><td>46</td><td>20</td></tr><tr><td>2</td><td>1</td><td>7</td><td>23</td></tr><tr><td>3</td><td>1</td><td>8</td><td>30</td></tr><tr><td class="mas" colspan="4">… 68 filas en total</td></tr></table>
+        <table><caption>jugador</caption><tr><th class="pk">id_jugador</th><th>nombre</th><th>posicion</th><th class="fk">id_equipo</th></tr><tr><td>1</td><td>Hamza Serrano</td><td>portero</td><td>1</td></tr><tr><td>2</td><td>Darío El Amrani</td><td>portero</td><td>1</td></tr><tr><td>3</td><td>Iván Ramos</td><td>cierre</td><td>1</td></tr><tr><td>4</td><td>Marcos Ramos</td><td>cierre</td><td>1</td></tr><tr><td class="mas" colspan="4">… 48 filas en total</td></tr></table>
+        <p class="leyenda"><u>subrayada</u>: clave primaria · <span class="fk">en rojo</span>: clave ajena</p>
+      </div>
+    </div>
+    <p class="abajo">Solución: abajo ↓</p>
+  </section>
+  <section>
+    <div class="etiqueta ej">Ejercicio 7 · solución</div>
+    <h2>Reescribir sin RIGHT JOIN</h2>
+    <pre style="width:75%;"><code class="language-sql" data-trim>
+SELECT j.nombre, g.minuto
+FROM jugador j
+LEFT JOIN gol g ON g.id_jugador = j.id_jugador;
+    </code></pre>
+    <div class="sol-graf" style="margin-top:.4em;">
+      <div class="tipo">
+        <svg class="venn" viewBox="140 30 380 240" style="width:100%; max-height:190px;"><circle cx="390" cy="150" r="110" mask="url(#vSinA)" class="r-b"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+          <text x="215" y="158" class="rot a" text-anchor="middle" style="font-size:26px;">gol</text><text x="445" y="158" class="rot b" text-anchor="middle" style="font-size:26px;">jugador</text></svg>
+        <b><code>gol RIGHT JOIN jugador</code></b>
+      </div>
+      <div class="op">=</div>
+      <div class="tipo">
+        <svg class="venn" viewBox="140 30 380 240" style="width:100%; max-height:190px;"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+          <text x="215" y="158" class="rot a" text-anchor="middle" style="font-size:26px;">jugador</text><text x="445" y="158" class="rot b" text-anchor="middle" style="font-size:26px;">gol</text></svg>
+        <b><code>jugador LEFT JOIN gol</code></b>
+      </div>
+    </div>
+    <p class="nota" style="text-align:center;">85 filas: una por cada uno de los 68 goles y una
+      por cada uno de los 17 jugadores sin gol, con <code>minuto</code> a <code>NULL</code>.</p>
+  </section>
+</section>
+
+<!-- ============ FULL ============ -->
+<section>
+  <div class="etiqueta">FULL JOIN</div>
+  <h2>FULL JOIN: todas las filas de las dos tablas</h2>
+  <div class="cols">
+    <svg class="diag venn venn-grande" viewBox="0 0 660 320" aria-label="FULL JOIN: todo A y todo B">
+      <g class="fragment">
+        <circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/>
+        <circle cx="390" cy="150" r="110" mask="url(#vSinA)" class="r-b"/>
+        <circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/>
+      </g>
+      <circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/>
+      <text x="215" y="164" class="letra a" text-anchor="middle">A</text><text x="445" y="164" class="letra b" text-anchor="middle">B</text>
+      <g class="fragment">
+        <text x="10" y="300" class="rot a">A: todas las filas</text>
+        <text x="650" y="300" class="rot b" text-anchor="end">B: todas las filas</text>
+      </g>
+    </svg>
+    <div>
+      <div class="sintaxis">
+        <div class="lin"><code>SELECT …</code></div>
+        <div class="lin"><code>FROM A</code></div>
+        <div class="lin"><code>FULL JOIN B</code><span class="anota fragment">lo que casa, lo que solo está en A y lo que solo está en B</span></div>
+        <div class="lin"><code>ON A.clave = B.clave</code></div>
+      </div>
+      <p class="fragment" style="font-size:.66em; margin-top:.8em;">El orden de las tablas no
+        cambia el resultado.</p>
+      <div class="aviso fragment" style="margin-top:.6em;"><p>MariaDB no tiene FULL JOIN. Más
+        adelante, cómo se escribe.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FULL: fila a fila ============ -->
+<section>
+  <div class="etiqueta">FULL JOIN</div>
+  <h2>FULL JOIN fila a fila</h2>
+  <p class="consulta"><code>SELECT c.id, c.nombre, p.id_pedido, p.importe FROM cliente c FULL JOIN pedido p ON c.id = p.id_cliente;</code></p>
+  <div class="anim">
+    <table class="izq">
+      <caption>cliente</caption>
+      <tr><th>id</th><th>nombre</th></tr>
+      <tr class="fragment custom resalta" data-fragment-index="1"><td>1</td><td>Maria</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="1"><td>2</td><td>John</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="1"><td>3</td><td>Georg</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="1"><td>4</td><td>Martin</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="1"><td>5</td><td>Peter</td></tr>
+    </table>
+    <table class="der">
+      <caption>pedido</caption>
+      <tr><th>id_pedido</th><th>id_cliente</th><th>importe</th></tr>
+      <tr class="fragment custom resalta" data-fragment-index="2"><td>1001</td><td>1</td><td>35</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="2"><td>1002</td><td>2</td><td>15</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="2"><td>1003</td><td>3</td><td>20</td></tr>
+      <tr class="fragment custom resalta" data-fragment-index="4"><td>1004</td><td>6</td><td>10</td></tr>
+    </table>
+    <table class="resul">
+      <caption>resultado</caption>
+      <tr><th>id</th><th>nombre</th><th>id_pedido</th><th>importe</th></tr>
+      <tr class="fragment" data-fragment-index="1"><td class="ci">1</td><td class="ci">Maria</td>
+        <td class="cd"><span class="fragment" data-fragment-index="2">1001</span></td><td class="cd"><span class="fragment" data-fragment-index="2">35</span></td></tr>
+      <tr class="fragment" data-fragment-index="1"><td class="ci">2</td><td class="ci">John</td>
+        <td class="cd"><span class="fragment" data-fragment-index="2">1002</span></td><td class="cd"><span class="fragment" data-fragment-index="2">15</span></td></tr>
+      <tr class="fragment" data-fragment-index="1"><td class="ci">3</td><td class="ci">Georg</td>
+        <td class="cd"><span class="fragment" data-fragment-index="2">1003</span></td><td class="cd"><span class="fragment" data-fragment-index="2">20</span></td></tr>
+      <tr class="fragment" data-fragment-index="1"><td class="ci">4</td><td class="ci">Martin</td>
+        <td class="cd"><span class="fragment nulo" data-fragment-index="3">NULL</span></td><td class="cd"><span class="fragment nulo" data-fragment-index="3">NULL</span></td></tr>
+      <tr class="fragment" data-fragment-index="1"><td class="ci">5</td><td class="ci">Peter</td>
+        <td class="cd"><span class="fragment nulo" data-fragment-index="3">NULL</span></td><td class="cd"><span class="fragment nulo" data-fragment-index="3">NULL</span></td></tr>
+      <tr class="fragment" data-fragment-index="4"><td class="ci nulo">NULL</td><td class="ci nulo">NULL</td><td class="cd">1004</td><td class="cd">10</td></tr>
+    </table>
+  </div>
+  <div class="pasos r-stack">
+    <p class="fragment fade-out" data-fragment-index="1">Primero, como un LEFT JOIN. Después, lo que falta de la derecha.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="1">Todos los clientes pasan al resultado.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="2">Sus pedidos, donde los hay.</p>
+    <p class="fragment fade-in-then-out" data-fragment-index="3">Martin y Peter sin pedido: <code>NULL</code>. Hasta aquí, un LEFT JOIN.</p>
+    <p class="fragment" data-fragment-index="4">El pedido 1004 no ha salido: se añade con las columnas de cliente a <code>NULL</code>. Resultado: 6 filas.</p>
+  </div>
+</section>
+
+<!-- ============ FULL en MariaDB: error ============ -->
+<section>
+  <div class="etiqueta">FULL JOIN</div>
+  <h2>MariaDB no tiene FULL JOIN</h2>
+  <pre><code class="language-sql" data-trim>
+SELECT c.id, c.nombre, p.id_pedido, p.importe
+FROM cliente c
+FULL JOIN pedido p ON c.id = p.id_cliente;
+  </code></pre>
+  <div class="err">ERROR 1064 (42000): You have an error in your SQL syntax; … near 'FULL JOIN pedido p ON c.id = p.id_cliente' at line 3</div>
+  <div class="aviso fragment">
+    <p><strong>Sin alias no da error.</strong> En <code>FROM cliente FULL JOIN pedido ON …</code>
+      MariaDB toma <code>FULL</code> como alias de <code>cliente</code> y hace un JOIN interno:
+      salen 3 filas en lugar de 6.</p>
+  </div>
+</section>
+
+<!-- ============ FULL en MariaDB: UNION ============ -->
+<section>
+  <div class="etiqueta">FULL JOIN</div>
+  <h2>FULL JOIN en MariaDB: LEFT JOIN UNION RIGHT JOIN</h2>
+  <div class="cols-6-4">
+    <div>
+      <pre><code class="language-sql" data-trim>
+SELECT c.id, c.nombre, p.id_pedido, p.importe
+FROM cliente c
+LEFT JOIN pedido p ON c.id = p.id_cliente
+UNION
+SELECT c.id, c.nombre, p.id_pedido, p.importe
+FROM cliente c
+RIGHT JOIN pedido p ON c.id = p.id_cliente;
+      </code></pre>
+      <ul style="font-size:.68em;">
+        <li>Las dos consultas, con las mismas columnas en el mismo orden.</li>
+        <li><code>UNION</code> quita las filas repetidas: las 3 que casan salen en las dos mitades
+          y quedan una vez. Con <code>UNION ALL</code> saldrían 9.</li>
+        <li>Si en el <code>SELECT</code> no hay ninguna clave, dos filas distintas pero iguales en
+          lo seleccionado se juntan en una. Se incluyen las claves.</li>
+      </ul>
+    </div>
+    <div>
+      <table class="res">
+        <tr><th>id</th><th>nombre</th><th>id_pedido</th><th>importe</th></tr>
+        <tr><td class="n">1</td><td>Maria</td><td class="n">1001</td><td class="n">35</td></tr>
+        <tr><td class="n">2</td><td>John</td><td class="n">1002</td><td class="n">15</td></tr>
+        <tr><td class="n">3</td><td>Georg</td><td class="n">1003</td><td class="n">20</td></tr>
+        <tr class="marca"><td class="n">4</td><td>Martin</td><td class="nulo">NULL</td><td class="nulo">NULL</td></tr>
+        <tr class="marca"><td class="n">5</td><td>Peter</td><td class="nulo">NULL</td><td class="nulo">NULL</td></tr>
+        <tr class="marca"><td class="nulo">NULL</td><td class="nulo">NULL</td><td class="n">1004</td><td class="n">10</td></tr>
+      </table>
+      <p class="nota">6 filas, como en el diagrama fila a fila.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Resumen ============ -->
+<section>
+  <h2>Resumen</h2>
+  <table style="font-size:.54em;">
+    <tr><th></th><th>Tipo</th><th>Qué devuelve</th><th>Orden de las tablas</th><th>En MariaDB</th></tr>
+    <tr><td style="width:80px;"><svg class="venn" viewBox="140 30 380 240" width="80"><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg></td>
+        <td><code>INNER JOIN</code></td><td>Solo las filas que casan</td><td>Da igual</td><td>Sí. <code>JOIN</code> a secas es INNER</td></tr>
+    <tr><td><svg class="venn" viewBox="140 30 380 240" width="80"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg></td>
+        <td><code>LEFT JOIN</code></td><td>Todas las de la izquierda; de la derecha, las que casan o <code>NULL</code></td><td>Importa</td><td>Sí</td></tr>
+    <tr><td><svg class="venn" viewBox="140 30 380 240" width="80"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg></td>
+        <td><code>LEFT JOIN … WHERE d.clave IS NULL</code></td><td>Las de la izquierda sin pareja</td><td>Importa</td><td>Sí</td></tr>
+    <tr><td><svg class="venn" viewBox="140 30 380 240" width="80"><circle cx="390" cy="150" r="110" mask="url(#vSinA)" class="r-b"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg></td>
+        <td><code>RIGHT JOIN</code></td><td>Todas las de la derecha</td><td>Importa</td><td>Sí. Mejor como LEFT con las tablas cambiadas</td></tr>
+    <tr><td><svg class="venn" viewBox="140 30 380 240" width="80"><circle cx="270" cy="150" r="110" mask="url(#vSinB)" class="r-a"/><circle cx="390" cy="150" r="110" mask="url(#vSinA)" class="r-b"/><circle cx="390" cy="150" r="110" clip-path="url(#vClipA)" class="r-i"/><circle cx="270" cy="150" r="110" class="c-a"/><circle cx="390" cy="150" r="110" class="c-b"/></svg></td>
+        <td><code>FULL JOIN</code></td><td>Todas las de las dos</td><td>Da igual</td><td>No: LEFT JOIN <code>UNION</code> RIGHT JOIN</td></tr>
+  </table>
+  <ul style="font-size:.7em; margin-top:.5em;">
+    <li>Alias de tabla y la tabla delante de cada columna. Obligatorio si la columna está en las dos tablas o la tabla aparece dos veces.</li>
+    <li>Con LEFT JOIN: <code>COUNT(columna de la derecha)</code>, y <code>COALESCE</code> para cambiar un <code>NULL</code> por un valor.</li>
+  </ul>
+</section>
+
+<!-- ============ Para qué cada uno ============ -->
+<section>
+  <h2>Para qué sirve cada tipo</h2>
+  <table style="width:85%; font-size:.66em;">
+    <tr><th>Uso</th><th>Tipo</th><th>Ejemplo en la liga</th></tr>
+    <tr><td>Recombinar tablas</td><td><code>INNER JOIN</code>, <code>LEFT JOIN</code></td><td>Cada gol con goleador, equipo y jornada</td></tr>
+    <tr><td>Enriquecer la tabla principal</td><td><code>LEFT JOIN</code></td><td>Cada jugador con el nombre de su equipo</td></tr>
+    <tr><td>Comprobar que algo existe</td><td><code>INNER JOIN</code></td><td>Jugadores que han marcado</td></tr>
+    <tr><td>Comprobar que algo no existe</td><td><code>LEFT JOIN … IS NULL</code></td><td>Jugadores que no han marcado</td></tr>
+    <tr><td>Que no falte nada de ninguna de las dos</td><td><code>FULL JOIN</code> (en MariaDB, con <code>UNION</code>)</td><td>Casi nunca: las claves ajenas lo impiden</td></tr>
+  </table>
+</section>
+
+<!-- ============ Práctica ============ -->
+<section>
+  <h2>Práctica: sql-4-join-liga</h2>
+  <div class="practica">
+    <div>
+      <h3>Composición interna (INNER JOIN)</h3>
+      <ol>
+        <li>Cada jugador con el nombre de su equipo, ordenado por equipo y dorsal.</li>
+        <li>Porteros de los equipos de Zaragoza: nombre, dorsal y equipo.</li>
+        <li>Goles de la jornada 3: minuto, goleador y equipo del goleador, por minuto.</li>
+        <li>Los partidos con el nombre del local, el del visitante y el resultado.</li>
+        <li>Los partidos de Delicias FS, en casa o fuera, con los dos nombres.</li>
+        <li>Goles marcados por cada equipo, de más a menos.</li>
+        <li>Los máximos goleadores con su equipo y su número de goles.</li>
+        <li>Goles marcados por porteros o cierres: jugador, equipo, jornada y minuto.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Composición externa (LEFT JOIN)</h3>
+      <ol start="9">
+        <li>Todos los jugadores con su número de goles, también los que tienen 0.</li>
+        <li>Jugadores que no han marcado ningún gol.</li>
+        <li>Cada equipo con los partidos jugados en casa y los goles marcados como local; 0 si no ha jugado en casa.</li>
+        <li>Cada pabellón con los goles marcados en él, incluidos los pabellones sin partidos.</li>
+      </ol>
+      <div class="reto" style="margin-top:1em;">
+        <p>Individual, en DBeaver, sobre la base <code>liga</code>. Cada consulta en
+          <code>sql-4-join-liga.sql</code>, con el número del ejercicio en un comentario.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Fuente ============ -->
+<section>
+  <h2>Fuente</h2>
+  <p>El orden de la explicación, los diagramas de círculos y el ejemplo de clientes y pedidos
+    siguen este vídeo:</p>
+  <div class="caja" style="font-size:1em;">
+    <p style="font-size:.8em;"><strong>SQL Joins Basics (Visually Explained) | INNER, LEFT, RIGHT, FULL | #SQL Course 8</strong></p>
+    <p style="font-size:.7em;">Data with Baraa · YouTube · 20 de marzo de 2025 · 40 min, en inglés</p>
+    <p style="font-size:.7em;"><a href="https://www.youtube.com/watch?v=aY7z4HcHm5M">youtube.com/watch?v=aY7z4HcHm5M</a></p>
+  </div>
+  <p class="nota">Los diagramas están redibujados. El vídeo usa SQL Server. Las consultas para
+    MariaDB, los ejemplos de la liga, el LEFT JOIN con IS NULL, COALESCE y el FULL JOIN con UNION
+    no están en el vídeo.</p>
+</section>
+
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/plugin/highlight/highlight.min.js"></script>
+<script>
+  // Los plugins vienen por CDN: sin red, la presentacion debe seguir funcionando sin ellos.
+  var plugins = [];
+  if (window.RevealHighlight) plugins.push(RevealHighlight);
+
+  Reveal.initialize({
+    // En el panel de vista previa la página es un data: URL y escribir el hash da SecurityError.
+    hash: /^(https?|file):$/.test(location.protocol),
+    slideNumber: 'c/t',
+    controls: true,
+    progress: true,
+    center: false,
+    transition: 'slide',
+    width: 1280,
+    height: 720,
+    margin: 0.06,
+    plugins: plugins
+  });
+
+  // Chrome a veces no repinta entero el texto de un SVG cuando aparece un fragment dentro de
+  // él (se ven palabras cortadas). Se fuerza un repintado al acabar la transición.
+  function repintarSvg() {
+    setTimeout(function () {
+      var actual = Reveal.getCurrentSlide();
+      if (!actual) return;
+      actual.querySelectorAll('svg').forEach(function (svg) {
+        svg.style.opacity = '0.999';
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { svg.style.opacity = ''; });
+        });
+      });
+    }, 260);
+  }
+  ['fragmentshown', 'fragmenthidden', 'slidechanged', 'ready'].forEach(function (evento) {
+    Reveal.on(evento, repintarSvg);
+  });
+</script>
+</body>
+</html>

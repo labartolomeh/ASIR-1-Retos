@@ -15,6 +15,7 @@ teoria/                     teorías 1 a 5
 teoria/traducciones/        las teorías 1 y 2 en inglés (.en.md) y árabe (.ar.md)
 ejercicios/                 ejercicios, investigación y ejercicios de equipo con sus soluciones
 ejercicios/traducciones/    (aún vacía)
+presentaciones/             las presentaciones de clase (se abren con el navegador)
 ```
 
 ## El reto
@@ -56,7 +57,19 @@ ejercicios.
 | [`ejercicios-er-5-liga.md`](ejercicios/ejercicios-er-5-liga.md) | Liga de fútbol sala, por equipos: E/R, tablas y las preguntas que tendrá que contestar. El lunes, a MariaDB con DBeaver y a SQL |
 | [`sql-1/`](ejercicios/sql-1/) | La liga: los cuatro CSV y [`liga.sql`](ejercicios/sql-1/liga.sql), que crea la base `liga` con sus tablas y datos de una vez. En DBeaver, se abre y se ejecuta entero con **Alt+X** |
 | [`sql-2-select-liga.md`](ejercicios/sql-2-select-liga.md) | Preguntas a la liga, de `SELECT` a `GROUP BY` y `HAVING`: las de clase y la **entrega individual** (I1 a I6), que va por Moodle |
+| [`sql-4-join-liga.md`](ejercicios/sql-4-join-liga.md) | Consultas sobre varias tablas en la liga: 8 de `INNER JOIN` y 4 de `LEFT JOIN`, individuales, en DBeaver |
+| [`sql-4-join-liga-extra.md`](ejercicios/sql-4-join-liga-extra.md) | Más `JOIN` sobre la liga, para practicar: 17 consultas, casi todas de dos tablas, y 3 consultas con error para predecir qué sale antes de ejecutarlas |
 | [`investigacion-1-gestores.md`](ejercicios/investigacion-1-gestores.md) | Investigación del gestor asignado a vuestro equipo: ficha de 17 campos y prueba en línea. Es el entregable **E2** del reto |
+
+## Presentaciones
+
+Se descargan y se abren con el navegador (necesitan conexión a internet). Se pasa de diapositiva
+con las flechas: izquierda y derecha, la teoría; abajo, los ejercicios de cada apartado con su
+solución.
+
+| Documento | Qué es |
+|---|---|
+| [`s12v-join.html`](presentaciones/s12v-join.html) | `JOIN`: `INNER`, `LEFT`, `RIGHT` y `FULL`, con los datos de una tienda y de la liga, y 7 ejercicios resueltos |
 
 ## Cómo se usa
 
