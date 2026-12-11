@@ -98,7 +98,7 @@ Las preguntas de cada caso siguen este orden:
 
 ---
 
-## Caso 1 · Gimnasio
+## Caso 1 · Gimnasio (rockfm)
 
 Un gimnasio quiere guardar sus socios, sus actividades y quién se apunta a qué.
 
@@ -129,7 +129,7 @@ actividad y un socio apuntado a dos actividades del mismo monitor.
 8. La actividad con más socios apuntados. ¿Qué pasa si hay dos empatadas?
 9. La 6 con `GROUP BY … HAVING COUNT(…) = 0`, y cuál preferís.
 
-## Caso 2 · Clínica veterinaria
+## Caso 2 · Clínica veterinaria (castores)
 
 Una clínica quiere guardar sus clientes, sus mascotas y las consultas.
 
@@ -162,7 +162,7 @@ mascota sin fecha de nacimiento.
    importe?
 9. La 6 con `GROUP BY … HAVING COUNT(…) = 0`, y cuál preferís.
 
-## Caso 3 · Festival de música
+## Caso 3 · Festival de música (ggs)
 
 Un festival de tres días quiere guardar los grupos, quién toca en cada uno y la programación.
 
@@ -192,7 +192,7 @@ los otros.
 8. La actuación con el caché más alto: grupo, día y escenario. ¿Y si hay dos con el mismo caché?
 9. La 6 con `GROUP BY … HAVING COUNT(…) = 0`, y cuál preferís.
 
-## Caso 4 · Academia de cursos en línea
+## Caso 4 · Academia de cursos en línea (equipoA)
 
 Una academia en línea quiere guardar sus cursos, su alumnado y las notas.
 
@@ -223,7 +223,7 @@ terminar.
 8. La nota más alta de la academia: alumno, curso y nota. ¿Y si la sacan dos?
 9. La 6 con `GROUP BY … HAVING COUNT(…) = 0`, y cuál preferís.
 
-## Caso 5 · Alquiler de bicicletas
+## Caso 5 · Alquiler de bicicletas (bordalas)
 
 Un servicio de alquiler de bicicletas quiere guardar sus estaciones, sus bicis y los alquileres.
 
