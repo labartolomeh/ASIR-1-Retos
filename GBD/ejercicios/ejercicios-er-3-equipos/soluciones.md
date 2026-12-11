@@ -25,7 +25,7 @@ encuentra nada, se lanza uno. El profesor elige quién del equipo contesta, no e
 
 **Qué se recoge** (en `bd/ejercicio-equipo/` del repositorio de cada equipo): foto del borrador,
 JSON, PNG y SQL de DrawDB, y `respuestas.md`. Es entrenamiento de RA2 a, b, c, d, e, f, i: no
-califica por sí solo; prepara E4–E6 y la defensa E9.
+califica por sí solo; prepara E4–E6.
 
 ---
 

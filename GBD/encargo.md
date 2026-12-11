@@ -42,7 +42,6 @@ Cada equipo añade al menos dos preguntas propias, salidas de su propio despiece
 | 4 · Tablas | Pasáis el E/R a tablas en DrawDB: tipos de datos, claves primarias y ajenas. Leéis el SQL que genera | Esquema de tablas y su SQL |
 | 5 · Datos reales | Instaláis MariaDB en un equipo vuestro, creáis la base de datos y cargáis los datos de vuestro despiece | Base de datos con datos reales |
 | 6 · Consultas | Escribís las consultas que contestan las preguntas | Catálogo de consultas con su resultado |
-| 7 · Defensa | Cada persona defiende el modelo de su equipo | — |
 
 Las fases 3 y 4 empiezan en clase, con tiempo de trabajo, y se terminan en el reto.
 No hay una fase de normalización en este reto: vuelve en el Reto 1 sobre esta misma base de datos.
@@ -59,7 +58,6 @@ No hay una fase de normalización en este reto: vuelve en el Reto 1 sobre esta m
 | E6 | Esquema de tablas | Equipo | DrawDB, exportado a imagen, y el SQL generado |
 | E7 | Base de datos con datos reales | Equipo | En vuestro MariaDB, una base de datos por equipo. Mínimo: todo el material que haya despiezado el equipo |
 | E8 | Catálogo de consultas | Equipo | Pregunta, consulta SQL y captura del resultado. Las diez de arriba más las propias |
-| E9 | Defensa del modelo | Individual | Cinco preguntas del profesorado sobre el modelo del equipo, sin notas |
 | E10 | Prueba escrita corta | Individual | Ficheros, tipos de datos, gestores. 25 minutos |
 
 Todo lo del equipo va en la carpeta `bd/` de vuestro repositorio del reto, con el mismo tablero
@@ -86,12 +84,8 @@ no evaluado. El detalle está en [`rubrica.md`](rubrica.md).
 
 | Evidencia | Peso orientativo |
 |---|---|
-| Entregables de equipo E1–E8 | 50 % |
-| Defensa individual E9 | 30 % |
-| Prueba escrita E10 | 20 % |
-
-El trabajo se reparte; el conocimiento no. En la defensa se pregunta a cualquiera del equipo por
-cualquier parte del modelo.
+| Entregables de equipo E1–E8 | 70 % |
+| Prueba escrita E10 | 30 % |
 
 ## Datos personales
 

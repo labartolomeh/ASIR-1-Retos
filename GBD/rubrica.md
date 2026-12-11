@@ -20,7 +20,7 @@ Entregables E1–E10: ver [`encargo.md`](encargo.md).
 | **RA1.a** Se han analizado los distintos sistemas lógicos de almacenamiento y sus funciones. | E1, E3, E10 | Distingue fichero de texto y binario, lee un CSV (cabecera, separador, comillas) y explica qué no puede garantizar una hoja de cálculo: tipos, dominios, integridad, concurrencia | ☐ A ☐ NA ☐ NE |
 | **RA1.b** Se han identificado los distintos tipos de bases de datos según el modelo de datos utilizado. | E2, E10 | Sitúa el gestor investigado como relacional, documental o clave-valor y sabe qué cambia en cada caso | ☐ A ☐ NA ☐ NE |
 | **RA1.c** Se han identificado los distintos tipos de bases de datos en función de la ubicación de la información. | E2, E10 | Distingue base de datos embebida, en servidor propio y en la nube, con un ejemplo de cada una | ☐ A ☐ NA ☐ NE |
-| **RA1.d** Se ha reconocido la utilidad de un sistema gestor de bases de datos. | E3, E9 | Relaciona al menos cuatro problemas de su propia hoja con lo que aporta el SGBD: tipos, integridad referencial, concurrencia, permisos, copias, consultas | ☐ A ☐ NA ☐ NE |
+| **RA1.d** Se ha reconocido la utilidad de un sistema gestor de bases de datos. | E3 | Relaciona al menos cuatro problemas de su propia hoja con lo que aporta el SGBD: tipos, integridad referencial, concurrencia, permisos, copias, consultas | ☐ A ☐ NA ☐ NE |
 | **RA1.e** Se ha descrito la función de cada uno de los elementos de un sistema gestor de bases de datos. | E10 | Nombra motor, diccionario de datos, lenguajes de definición y manipulación, gestor de transacciones y de copias, y dice qué hace cada uno | ☐ A ☐ NA ☐ NE |
 | **RA1.f** Se han clasificado los sistemas gestores de bases de datos. | E2 | Clasifica los seis gestores investigados en clase por modelo, licencia y ámbito de uso, y justifica la elección de MariaDB para el reto | ☐ A ☐ NA ☐ NE |
 
@@ -30,12 +30,12 @@ Entregables E1–E10: ver [`encargo.md`](encargo.md).
 
 | CE | Evidencia en el reto | Apto cuando… | Resultado |
 |---|---|---|---|
-| **RA2.a** Se ha identificado el significado de la simbología propia de los diagramas entidad/relación. | E4, E9 | Usa correctamente entidad, atributo, relación, clave y cardinalidad `(mín,máx)`, y lee un diagrama ajeno en voz alta como frases | ☐ A ☐ NA ☐ NE |
+| **RA2.a** Se ha identificado el significado de la simbología propia de los diagramas entidad/relación. | E4 | Usa correctamente entidad, atributo, relación, clave y cardinalidad `(mín,máx)`, y lee un diagrama ajeno en voz alta como frases | ☐ A ☐ NA ☐ NE |
 | **RA2.b** Se han utilizado herramientas gráficas para representar el diseño lógico. | E4, E6 | E/R en draw.io y esquema de tablas en DrawDB, coherentes entre sí | ☐ A ☐ NA ☐ NE |
 | **RA2.c** Se han identificado las tablas del diseño lógico. | E6 | Cada entidad y cada relación N:M tienen su tabla; las 1:N no generan tabla propia | ☐ A ☐ NA ☐ NE |
 | **RA2.d** Se han identificado los campos que forman parte de las tablas del diseño lógico. | E6 | Cada campo está en una sola tabla y en la que le corresponde; los atributos de relación están en la tabla de la relación o en el lado N | ☐ A ☐ NA ☐ NE |
 | **RA2.e** Se han identificado las relaciones entre las tablas del diseño lógico. | E4, E6 | Cardinalidades justificadas con las dos preguntas; el caso del componente suelto y el de «procede de» frente a «montado en» resueltos | ☐ A ☐ NA ☐ NE |
-| **RA2.f** Se han definido los campos clave. | E4, E6, E9 | Clave primaria en cada tabla, subrogada donde no hay natural (etiqueta), y clave ajena en cada relación. Explica por qué el nombre o el número de serie no sirven como clave | ☐ A ☐ NA ☐ NE |
+| **RA2.f** Se han definido los campos clave. | E4, E6 | Clave primaria en cada tabla, subrogada donde no hay natural (etiqueta), y clave ajena en cada relación. Explica por qué el nombre o el número de serie no sirven como clave | ☐ A ☐ NA ☐ NE |
 | **RA2.g** Se han aplicado las reglas de integridad. | E6, E7 | Claves ajenas declaradas; un intento de cargar `EQ-4` en lugar de `EQ-04` es rechazado por el gestor | ☐ A ☐ NA ☐ NE |
 | **RA2.h** Se han aplicado las reglas de normalización hasta un nivel adecuado. | — | No se trabaja en este reto. Reto 1 | ☐ NE |
 | **RA2.i** Se han identificado y documentado las restricciones que no pueden plasmarse en el diseño lógico. | E5 | Al menos tres restricciones reales de su inventario, con dónde se garantizaría cada una | ☐ A ☐ NA ☐ NE |
@@ -93,7 +93,6 @@ Solo los CE que se trabajan al implementar el modelo. El resto se completa en el
 | E6 · Esquema de tablas y SQL | | b, c, d, e, f, g | c, g, h | |
 | E7 · Base de datos con datos reales | | g | b, c, d, f, g, h | |
 | E8 · Catálogo de consultas | | | | a, b, c, d |
-| E9 · Defensa individual | d | a, f | | |
 | E10 · Prueba escrita | a, b, c, e | | | |
 
 ---
@@ -111,7 +110,7 @@ Solo los CE que se trabajan al implementar el modelo. El resto se completa en el
 
 - Un CE no trabajado no está suspenso: se registra NE.
 - Se evalúan evidencias, no tareas: E7 sirve a la vez para RA2.g y para seis CE de RA3.
-- La evidencia tiene que ser individual. Los entregables de equipo se confirman con E9 y E10 y
+- La evidencia tiene que ser individual. Los entregables de equipo se confirman con E10 y
   con la observación en clase durante las fases 3 y 4; sin esa confirmación, el CE queda NE
   para esa persona, no A.
 - Un modelo que necesita corregirse al cargar los datos reales no es un NA: es un A en RA3.f si
