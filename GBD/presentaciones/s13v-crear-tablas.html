@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GBD · Crear las tablas</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/theme/white.min.css" id="theme">
+<style>
+  :root{
+    --tinta:#1a1d23; --suave:#5b6472; --linea:#c9cfd8;
+    --acento:#0b6e99; --alerta:#a8321e; --ok:#1f7a4d; --papel:#fbfaf7;
+    /* Tabla izquierda (FROM) en azul, tabla derecha (JOIN) en ámbar */
+    --izq:#0b6e99; --izq-claro:#e3f1f8; --izq-medio:#b8dcec;
+    --der:#a8650f; --der-claro:#fbf1dc; --der-medio:#f1d79f;
+    --ter:#4a7a4a; --ter-claro:#e6f0e3; --ter-medio:#c4dcbc;
+  }
+  .reveal{ font-family: "Source Sans Pro", system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--tinta); }
+  .reveal .slides{ text-align:left; }
+  .reveal .slides section{ height:100%; }
+  .reveal h1{ font-size:1.85em; font-weight:700; letter-spacing:-.02em; text-transform:none; }
+  .reveal h2{ font-size:1.35em; font-weight:700; text-transform:none; margin-bottom:.4em; letter-spacing:-.01em;}
+  .reveal h3{ font-size:1.0em; font-weight:600; text-transform:none; color:var(--suave); }
+  .reveal p, .reveal li{ font-size:.82em; line-height:1.45; }
+  .reveal ul, .reveal ol{ margin-left:1em; }
+  .reveal li{ margin-bottom:.35em; }
+  .reveal em{ font-style:normal; color:var(--acento); font-weight:600; }
+  .reveal strong{ font-weight:700; }
+  .reveal code{ font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#eef1f5; padding:.08em .3em; border-radius:3px; font-size:.9em; }
+  .reveal pre{ box-shadow:none; border:1px solid var(--linea); border-radius:6px; width:100%; font-size:.5em; margin:.3em 0 .5em; }
+  .reveal pre code{ background:var(--papel); padding:.8em 1em; max-height:440px; line-height:1.4; }
+  .reveal pre.compacto{ font-size:.45em; }
+  .reveal table{ font-size:.62em; border-collapse:collapse; width:100%; }
+  .reveal table th{ background:#eef1f5; text-align:left; font-weight:700; border-bottom:2px solid var(--linea); }
+  .reveal table td, .reveal table th{ padding:.35em .5em; border-bottom:1px solid var(--linea); }
+  .reveal :not(pre) > code{ white-space:nowrap; }
+
+  .portada{ text-align:left; }
+  .portada h1{ font-size:2.1em; line-height:1.05; margin-bottom:.2em;}
+  .portada .meta{ color:var(--suave); font-size:.72em; border-top:3px solid var(--acento); padding-top:.6em; display:inline-block; margin-top:.8em;}
+
+  .pregunta{ background:#fff8e6; border-left:6px solid #d99b00; padding:.7em 1em; border-radius:0 6px 6px 0; }
+  .reto{ background:#e8f4f9; border-left:6px solid var(--acento); padding:.7em 1em; border-radius:0 6px 6px 0; }
+  .aviso{ background:#fdeeeb; border-left:6px solid var(--alerta); padding:.6em 1em; border-radius:0 6px 6px 0; }
+  .aviso p, .reto p, .pregunta p{ margin:.2em 0; font-size:.72em; }
+
+  .etiqueta{ font-size:.5em; letter-spacing:.14em; text-transform:uppercase; color:var(--acento); font-weight:700; margin-bottom:.3em;}
+
+  .cols{ display:grid; grid-template-columns:1fr 1fr; gap:1.2em; align-items:start; }
+  .cols-6-4{ display:grid; grid-template-columns:3fr 2fr; gap:1.2em; align-items:start; }
+  .cols > *, .cols-6-4 > *{ min-width:0; }
+  .caja{ border:1px solid var(--linea); border-radius:8px; padding:.7em .9em; background:var(--papel); }
+  .caja h3{ margin:0 0 .3em 0; font-size:.82em; color:var(--tinta); }
+  .caja p, .caja li{ font-size:.66em; margin:.2em 0;}
+  .caja pre{ font-size:.42em; }
+
+  .mal{ color:var(--alerta); font-weight:700; }
+  .nota{ color:var(--suave); font-size:.62em; margin-top:.6em; }
+  .pie{ text-align:center; color:var(--suave); font-size:.62em; margin-top:.4em; }
+
+  /* ---------- Resultados de MariaDB ---------- */
+  .reveal table.res{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.46em; width:auto; }
+  .reveal table.res td, .reveal table.res th{ padding:.22em .7em; white-space:nowrap; }
+  .reveal table.res td.n{ text-align:right; }
+  .reveal table.res.compacta{ font-size:.42em; }
+  .reveal table.res.compacta td, .reveal table.res.compacta th{ padding:.12em .6em; }
+  .nulo{ color:#9aa3af; font-style:italic; }
+  .marca td{ background:#fff3e0; }
+  .err{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.48em; color:var(--alerta);
+        background:#fdeeeb; border:1px solid #f0c4ba; border-radius:6px; padding:.6em .9em; margin:.3em 0 .5em; }
+
+  /* ---------- Diagramas SVG ---------- */
+  .reveal svg text{ font-family:"Source Sans Pro", system-ui, sans-serif; fill:var(--tinta); }
+  .reveal svg .mono{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; }
+  .reveal svg .tit{ font-weight:700; }
+  .reveal svg .gris{ fill:var(--suave); }
+  .reveal svg .rojo{ fill:var(--alerta); font-weight:700; }
+  .reveal svg .ti-izq{ fill:var(--izq); font-weight:700; }
+  .reveal svg .ti-der{ fill:var(--der); font-weight:700; }
+  .reveal svg .flecha{ stroke:var(--suave); stroke-width:2; fill:none; marker-end:url(#punta); }
+  .reveal svg .flecha2{ stroke:var(--suave); stroke-width:2; fill:none; marker-start:url(#punta); marker-end:url(#punta); }
+  .diag{ display:block; width:100%; height:auto; margin:0 auto; }
+  /* Sin capa propia: con will-change, Chrome deja sin repintar trozos de texto del SVG */
+  .reveal svg .fragment{ will-change:auto; }
+
+  /* Tablas dibujadas en SVG */
+  .t-izq .borde{ fill:#fff; stroke:var(--izq); stroke-width:2; }
+  .t-izq .cab{ fill:var(--izq-medio); stroke:var(--izq); stroke-width:2; }
+  .t-izq .rej{ stroke:var(--izq); stroke-width:1; fill:none; }
+  .t-der .borde{ fill:#fff; stroke:var(--der); stroke-width:2; }
+  .t-der .cab{ fill:var(--der-medio); stroke:var(--der); stroke-width:2; }
+  .t-der .rej{ stroke:var(--der); stroke-width:1; fill:none; }
+  .t-res .borde{ fill:#fff; stroke:var(--suave); stroke-width:2; }
+  .t-res .cab{ fill:#e5e7eb; stroke:var(--suave); stroke-width:2; }
+  .t-res .rej{ stroke:var(--suave); stroke-width:1; fill:none; }
+  .conexion line{ stroke:var(--ok); stroke-width:3; }
+  .conexion circle{ fill:var(--ok); }
+
+  /* Diagramas de círculos */
+  .venn .c-a{ fill:none; stroke:var(--izq); stroke-width:4; }
+  .venn .c-b{ fill:none; stroke:var(--der); stroke-width:4; }
+  .venn .r-a{ fill:#bcdff0; }
+  .venn .r-b{ fill:#f5dca6; }
+  .venn .r-i{ fill:#a6d3c2; }
+  .venn .letra{ font-size:40px; font-weight:700; }
+  .venn .letra.a{ fill:var(--izq); }
+  .venn .letra.b{ fill:var(--der); }
+  .venn .rot{ font-size:21px; }
+  .venn .rot.a{ fill:var(--izq); font-weight:700; }
+  .venn .rot.b{ fill:var(--der); font-weight:700; }
+  .venn-grande{ width:100%; max-height:360px; }
+  .venn-mini{ width:100%; max-height:120px; }
+
+  /* Sintaxis anotada */
+  .sintaxis{ font-size:.72em; margin-top:.4em; display:grid; grid-template-columns:max-content 1fr;
+             column-gap:.8em; row-gap:.45em; align-items:baseline; }
+  .sintaxis .lin{ display:contents; }
+  .sintaxis .lin > code{ grid-column:1; background:none; padding:0; font-weight:700; font-size:.95em; }
+  .sintaxis .anota{ grid-column:2; }
+  .venn-grande .rot{ font-size:25px; }
+  .sintaxis .anota{ color:var(--suave); font-size:.82em; }
+  .sintaxis .anota::before{ content:"← "; }
+
+  /* Tipos de JOIN */
+  .tipos{ display:grid; grid-template-columns:repeat(4, 1fr); gap:.5em .8em; }
+  .tipos .grupo{ grid-column:1 / -1; font-size:.5em; letter-spacing:.12em; text-transform:uppercase; color:var(--suave); font-weight:700; margin-top:.3em; }
+  .tipo{ border:1px solid var(--linea); border-radius:8px; padding:.25em .4em .35em; text-align:center; background:#fff; }
+  .tipo b{ display:block; font-size:.55em; }
+  .tipo span{ display:block; font-size:.45em; color:var(--suave); line-height:1.3; }
+  .tipo.hoy{ border:2px solid var(--acento); }
+  .tipos .venn-mini{ max-height:100px; }
+
+  /* Animaciones fila a fila */
+  .anim{ display:grid; grid-template-columns:auto auto auto; gap:1.6em; justify-content:center; align-items:start; margin-top:.3em; }
+  .reveal .anim table{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.5em; width:auto; }
+  .reveal .anim caption{ caption-side:top; text-align:left; font-family:"Source Sans Pro",system-ui,sans-serif; font-weight:700; font-size:1.1em; padding-bottom:.25em; }
+  .reveal .anim td, .reveal .anim th{ padding:.25em .65em; white-space:nowrap; height:1.45em; }
+  .reveal .anim .izq th{ background:var(--izq-medio); border-bottom:2px solid var(--izq); }
+  .reveal .anim .izq caption{ color:var(--izq); }
+  .reveal .anim .der th{ background:var(--der-medio); border-bottom:2px solid var(--der); }
+  .reveal .anim .der caption{ color:var(--der); }
+  .reveal .anim .resul th{ background:#e5e7eb; }
+  .reveal .anim .resul td.ci{ background:var(--izq-claro); }
+  .reveal .anim .resul td.cd{ background:var(--der-claro); }
+  /* Fragments propios: la fila sigue visible y se resalta mientras es el paso actual */
+  .reveal .fragment.custom.resalta td{ transition:background .25s; }
+  .reveal .fragment.custom.resalta.current-fragment td{ background:#ffe9a6; }
+  .reveal .fragment.custom.falla td{ transition:all .25s; }
+  .reveal .fragment.custom.falla.visible td{ color:#9aa3af; text-decoration:line-through; }
+  .reveal .fragment.custom.falla.current-fragment td{ background:#fbd5cc; color:var(--alerta); text-decoration:line-through; }
+  .consulta{ text-align:center; font-size:.5em; margin:.2em 0 0; }
+  .reveal .consulta code{ white-space:normal; }
+  .pasos{ margin-top:.6em; min-height:2.2em; }
+  .reveal .pasos p{ font-size:.68em; text-align:center; margin:0; background:var(--papel); border:1px solid var(--linea); border-radius:6px; padding:.35em .8em; }
+
+  .columnas-tabla{ display:flex; gap:1em; }
+  .reveal .columnas-tabla table{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.5em; width:auto; }
+  .reveal .columnas-tabla td.dup{ background:#fbd5cc; color:var(--alerta); font-weight:700; }
+  .reveal .columnas-tabla td.mas{ color:#9aa3af; font-style:italic; }
+
+  /* Ejercicios intermedios: enunciado arriba, solución abajo */
+  .etiqueta.ej{ color:var(--ok); }
+  .enunciado ol, .enunciado ul{ margin-top:.4em; }
+  .enunciado li{ font-size:.78em; }
+  .abajo{ position:absolute; bottom:0; left:0; font-size:.5em; color:var(--suave); }
+  .sol-graf{ display:flex; gap:.6em; align-items:center; justify-content:center; }
+  .sol-graf .op{ font-size:1.4em; font-weight:700; color:var(--suave); }
+  .sol-graf .tipo{ flex:1; }
+  .rel{ width:100%; height:auto; max-height:230px; }
+
+  /* Datos que se proyectan en los enunciados */
+  .ej-grid{ display:grid; grid-template-columns:1fr 1.15fr; gap:1.2em; align-items:start; }
+  .ej-grid > *{ min-width:0; }
+  .ej-grid.ancho{ grid-template-columns:1fr; gap:.3em; }
+  .ej-grid.ancho ul{ margin-top:0; }
+  .ej-grid.ancho p.fragment{ margin:.2em 0; }
+  .reveal .ej-grid:not(.ancho) .datos table{ font-size:.5em; }
+  .datos{ display:flex; flex-wrap:wrap; gap:.5em 1em; align-content:flex-start; align-items:flex-start; }
+  .reveal .datos table{ font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; font-size:.42em; width:auto; margin:0; }
+  .reveal .datos caption{ caption-side:top; text-align:left; font-family:"Source Sans Pro",system-ui,sans-serif; font-weight:700; font-size:1.15em; padding-bottom:.15em; }
+  .reveal .datos td, .reveal .datos th{ padding:.14em .55em; white-space:nowrap; }
+  .reveal .datos th{ background:#e5e7eb; }
+  .reveal .datos th.pk{ text-decoration:underline; }
+  .reveal .datos th.fk, .reveal .leyenda .fk{ color:var(--alerta); }
+  .reveal .datos td.mas{ color:#9aa3af; font-style:italic; text-align:center; }
+  .reveal .leyenda{ flex-basis:100%; font-size:.45em; color:var(--suave); margin:0; }
+
+  .practica{ display:grid; grid-template-columns:1fr 1fr; gap:1.4em; }
+  .practica h3{ font-size:.75em; margin:0 0 .3em; color:var(--tinta); }
+  .practica ol{ margin:0 0 0 1.2em; }
+  .practica li{ font-size:.56em; margin-bottom:.22em; }
+
+  /* Crear tablas */
+  .reveal table.res.partir td{ white-space:normal; }
+  /* Subconsultas */
+  .reveal .cols li code, .reveal .caja code{ white-space:normal; }
+  .tres{ display:grid; grid-template-columns:repeat(3,1fr); gap:.6em; }
+  .tres > *{ min-width:0; }
+  .reveal .tres pre{ font-size:.4em; }
+  .reveal .datos.apretado table{ font-size:.34em; }
+  .reveal .ajustado li{ font-size:.7em; margin-bottom:.25em; }
+  .reveal .progress{ color:var(--acento); height:5px; }
+  .reveal .slide-number{ background:transparent; color:var(--suave); font-size:.6em;}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6472"/></marker>
+  </defs>
+</svg>
+
+<div class="reveal"><div class="slides">
+
+<!-- ============ Portada ============ -->
+<section class="portada">
+  <h1>Crear las tablas</h1>
+  <p style="font-size:.8em; color:var(--suave);">
+    0372 · Gestión de Bases de Datos<br>1.º ASIR · RA3
+  </p>
+  <p class="meta">CREATE DATABASE · CREATE TABLE · restricciones · claves ajenas · INSERT</p>
+</section>
+
+<!-- ============ Del papel al SQL ============ -->
+<section>
+  <h2>Del papel a una base que existe</h2>
+  <div class="cols">
+    <div>
+      <p style="font-size:.66em; margin:0 0 .3em;">Una biblioteca: el alumnado se lleva libros prestados.</p>
+      <div class="datos apretado" style="display:block;">
+        <table><caption>alumno</caption>
+          <tr><th class="pk">id_alumno</th><th>nombre</th><th>email</th><th>curso</th></tr>
+        </table>
+        <table><caption>libro</caption>
+          <tr><th class="pk">id_libro</th><th>isbn</th><th>titulo</th><th>paginas?</th></tr>
+        </table>
+        <table><caption>prestamo</caption>
+          <tr><th class="pk">id_prestamo</th><th class="fk">id_alumno</th><th class="fk">id_libro</th><th>fecha_salida</th><th>fecha_devolucion?</th></tr>
+        </table>
+        <p class="leyenda"><u>subrayada</u>: clave primaria · <span class="fk">en rojo</span>: clave ajena · <code>?</code>: puede quedar vacía</p>
+      </div>
+    </div>
+    <div>
+      <table style="font-size:.56em;">
+        <tr><th>En papel</th><th>En SQL</th></tr>
+        <tr><td>Clave primaria</td><td><code>PRIMARY KEY</code></td></tr>
+        <tr><td>Columna sin <code>?</code></td><td><code>NOT NULL</code></td></tr>
+        <tr><td>Columna con <code>?</code></td><td>Nada: admite nulos</td></tr>
+        <tr><td>No se puede repetir</td><td><code>UNIQUE</code></td></tr>
+        <tr><td>Clave ajena</td><td><code>FOREIGN KEY … REFERENCES</code></td></tr>
+        <tr><td>Una regla sobre los valores</td><td><code>CHECK (…)</code></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ La base de datos ============ -->
+<section>
+  <div class="etiqueta">CREATE DATABASE</div>
+  <h2>Primero, la base de datos</h2>
+  <div class="sintaxis">
+    <div class="lin"><code>DROP DATABASE IF EXISTS biblioteca;</code><span class="anota">si ya existe, la borra entera, con los datos</span></div>
+    <div class="lin"><code>CREATE DATABASE biblioteca</code><span class="anota">la crea vacía</span></div>
+    <div class="lin"><code>&nbsp;&nbsp;CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci;</code><span class="anota">tildes y eñes; la ñ va detrás de la n</span></div>
+    <div class="lin"><code>USE biblioteca;</code><span class="anota">lo que viene después, va contra esta base</span></div>
+  </div>
+  <ul class="ajustado" style="margin-top:.8em;">
+    <li>Con la primera línea, el script se puede ejecutar las veces que haga falta: siempre empieza de cero.</li>
+    <li>Es cómodo para practicar y peligroso con datos de verdad: lo que no esté en el script, se pierde.</li>
+    <li>En DBeaver, el script entero se ejecuta con <strong>Alt+X</strong>. Ctrl+Intro ejecuta solo la sentencia donde está el cursor.</li>
+  </ul>
+</section>
+
+<!-- ============ CREATE TABLE ============ -->
+<section>
+  <div class="etiqueta">CREATE TABLE</div>
+  <h2>Una tabla: nombre, columnas, tipos</h2>
+  <div class="cols">
+    <div>
+      <pre><code class="language-sql" data-trim>
+CREATE TABLE alumno (
+  id_alumno INT AUTO_INCREMENT PRIMARY KEY,
+  nombre    VARCHAR(80)  NOT NULL,
+  email     VARCHAR(100) NOT NULL UNIQUE,
+  curso     VARCHAR(10)  NOT NULL
+);
+      </code></pre>
+      <ul class="ajustado">
+        <li>Cada columna: nombre, tipo y, si hace falta, restricciones. Separadas por comas; la última, sin coma.</li>
+        <li><code>AUTO_INCREMENT</code>: el gestor numera solo, 1, 2, 3…</li>
+      </ul>
+    </div>
+    <div>
+      <table style="font-size:.54em;">
+        <tr><th>Si la columna…</th><th>Tipo</th></tr>
+        <tr><td>Es un identificador</td><td><code>INT</code></td></tr>
+        <tr><td>Es texto</td><td><code>VARCHAR(n)</code>, con <i>n</i> algo mayor que el más largo</td></tr>
+        <tr><td>Parece un número pero no se calcula: DNI, teléfono, código postal</td><td><code>VARCHAR</code></td></tr>
+        <tr><td>Es dinero</td><td><code>DECIMAL(7,2)</code>, nunca <code>FLOAT</code></td></tr>
+        <tr><td>Es una cantidad pequeña</td><td><code>SMALLINT UNSIGNED</code></td></tr>
+        <tr><td>Es una fecha, o fecha y hora</td><td><code>DATE</code>, <code>DATETIME</code></td></tr>
+        <tr><td>Es una hora</td><td><code>TIME</code></td></tr>
+        <tr><td>Es sí o no</td><td><code>BOOLEAN</code></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Restricciones · con su ejercicio debajo ============ -->
+<section>
+<section>
+  <div class="etiqueta">Restricciones</div>
+  <h2>Reglas que el gestor comprueba solo</h2>
+  <div class="cols">
+    <div>
+      <pre><code class="language-sql" data-trim>
+CREATE TABLE libro (
+  id_libro INT AUTO_INCREMENT PRIMARY KEY,
+  isbn     VARCHAR(13)  NOT NULL UNIQUE,
+  titulo   VARCHAR(120) NOT NULL,
+  paginas  SMALLINT UNSIGNED,
+  CONSTRAINT ck_libro_paginas
+    CHECK (paginas > 0)
+);
+      </code></pre>
+      <p class="nota">Una restricción con nombre se lee en el error. El nombre: <code>ck_</code> + tabla + lo que comprueba.</p>
+    </div>
+    <div>
+      <table style="font-size:.54em;">
+        <tr><th>Restricción</th><th>Impide</th></tr>
+        <tr><td><code>PRIMARY KEY</code></td><td>Repetir la clave o dejarla vacía. Una por tabla</td></tr>
+        <tr><td><code>NOT NULL</code></td><td>Dejar la columna vacía</td></tr>
+        <tr><td><code>UNIQUE</code></td><td>Repetir el valor</td></tr>
+        <tr><td><code>CHECK (condición)</code></td><td>Un valor que no cumple la condición</td></tr>
+        <tr><td><code>FOREIGN KEY</code></td><td>Apuntar a una fila que no existe</td></tr>
+      </table>
+      <div class="aviso" style="margin-top:.6em;"><p>Una fila que no cumple una restricción no entra. Ni esa fila ni ninguna otra del mismo <code>INSERT</code>.</p></div>
+    </div>
+  </div>
+</section>
+  <!-- Ejercicio 1 -->
+  <section class="enunciado">
+    <div class="etiqueta ej">Ejercicio 1 · CREATE TABLE</div>
+    <h2>La tabla de socios de un videoclub</h2>
+    <ul>
+      <li>Escribid el <code>CREATE TABLE</code> de <code>socio</code>:
+        <ul>
+          <li>un número que pone el gestor solo;</li>
+          <li>el DNI, obligatorio y sin repetir;</li>
+          <li>el nombre, obligatorio;</li>
+          <li>el teléfono, que puede faltar;</li>
+          <li>la cuota mensual en euros, obligatoria y entre 5 y 50.</li>
+        </ul>
+      </li>
+    </ul>
+    <p class="abajo">Solución: abajo ↓</p>
+  </section>
+  <section>
+    <div class="etiqueta ej">Ejercicio 1 · solución</div>
+    <h2>La tabla de socios de un videoclub</h2>
+    <div>
+      <div>
+        <pre><code class="language-sql" data-trim>
+CREATE TABLE socio (
+  id_socio  INT           AUTO_INCREMENT PRIMARY KEY,
+  dni       VARCHAR(9)    NOT NULL UNIQUE,
+  nombre    VARCHAR(80)   NOT NULL,
+  telefono  VARCHAR(15),
+  cuota     DECIMAL(4,2)  NOT NULL,
+  CONSTRAINT ck_socio_cuota CHECK (cuota BETWEEN 5 AND 50)
+);
+        </code></pre>
+      </div>
+      <div>
+        <ul class="ajustado" style="margin-top:.5em;">
+          <li>DNI y teléfono, <code>VARCHAR</code>: la letra del DNI, el +34.</li>
+          <li><code>DECIMAL(4,2)</code> llega a 99,99: sobra para 50.</li>
+          <li>El teléfono, sin <code>NOT NULL</code>: puede faltar.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============ Claves ajenas y orden ============ -->
+<section>
+  <div class="etiqueta">FOREIGN KEY</div>
+  <h2>Claves ajenas: primero la tabla madre</h2>
+  <div class="cols">
+    <div>
+      <pre class="compacto"><code class="language-sql" data-trim>
+CREATE TABLE prestamo (
+  id_prestamo INT AUTO_INCREMENT PRIMARY KEY,
+  id_alumno   INT  NOT NULL,
+  id_libro    INT  NOT NULL,
+  fecha_salida     DATE NOT NULL,
+  fecha_devolucion DATE,
+  CONSTRAINT ck_prestamo_fechas
+    CHECK (fecha_devolucion >= fecha_salida),
+  CONSTRAINT fk_prestamo_alumno
+    FOREIGN KEY (id_alumno)
+    REFERENCES alumno (id_alumno),
+  CONSTRAINT fk_prestamo_libro
+    FOREIGN KEY (id_libro)
+    REFERENCES libro (id_libro)
+);
+      </code></pre>
+    </div>
+    <div>
+      <svg class="diag" viewBox="0 0 460 150" style="max-height:120px;" aria-label="alumno y libro se crean antes que prestamo">
+        <rect x="10" y="12" width="130" height="44" rx="8" fill="var(--izq-claro)" stroke="var(--izq)" stroke-width="2"/>
+        <text x="75" y="40" text-anchor="middle" class="mono" style="font-size:17px;">1 · alumno</text>
+        <rect x="10" y="94" width="130" height="44" rx="8" fill="var(--izq-claro)" stroke="var(--izq)" stroke-width="2"/>
+        <text x="75" y="122" text-anchor="middle" class="mono" style="font-size:17px;">2 · libro</text>
+        <rect x="290" y="53" width="160" height="44" rx="8" fill="var(--der-claro)" stroke="var(--der)" stroke-width="2"/>
+        <text x="370" y="81" text-anchor="middle" class="mono" style="font-size:17px;">3 · prestamo</text>
+        <line x1="142" y1="36" x2="286" y2="68" stroke="#5b6472" stroke-width="2" marker-end="url(#punta)"/>
+        <line x1="142" y1="116" x2="286" y2="84" stroke="#5b6472" stroke-width="2" marker-end="url(#punta)"/>
+      </svg>
+      <ul class="ajustado">
+        <li>Primero las tablas a las que se apunta. Para borrarlas, al revés.</li>
+        <li>La clave ajena, <strong>del mismo tipo</strong> que la clave a la que apunta.</li>
+        <li>Si no, al crear <code>prestamo</code>:</li>
+      </ul>
+      <div class="err">ERROR 1005: Can't create table … (errno: 150 "Foreign key constraint is incorrectly formed")</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ N:M · con su ejercicio debajo ============ -->
+<section>
+<section>
+  <div class="etiqueta">N:M</div>
+  <h2>La tabla intermedia: ¿se puede repetir la pareja?</h2>
+  <div class="cols">
+    <div class="caja">
+      <h3>No se repite: la pareja es la clave</h3>
+      <p>Un socio no se apunta dos veces a la misma actividad.</p>
+      <pre><code class="language-sql" data-trim>
+CREATE TABLE inscripcion (
+  id_socio      INT   NOT NULL,
+  id_actividad  INT   NOT NULL,
+  fecha         DATE  NOT NULL,
+  PRIMARY KEY (id_socio, id_actividad),
+  FOREIGN KEY …,
+  FOREIGN KEY …
+);
+      </code></pre>
+    </div>
+    <div class="caja">
+      <h3>Se repite: un número propio</h3>
+      <p>Un alumno se lleva el mismo libro en noviembre y otra vez en marzo.</p>
+      <pre><code class="language-sql" data-trim>
+CREATE TABLE prestamo (
+  id_prestamo  INT AUTO_INCREMENT PRIMARY KEY,
+  id_alumno    INT NOT NULL,
+  id_libro     INT NOT NULL,
+  …
+);
+      </code></pre>
+    </div>
+  </div>
+  <p class="nota">Con la clave de dos columnas, intentar la misma pareja da <code>ERROR 1062: Duplicate entry '1-1' for key 'PRIMARY'</code>.</p>
+</section>
+  <!-- Ejercicio 2 -->
+  <section class="enunciado">
+    <div class="etiqueta ej">Ejercicio 2 · N:M</div>
+    <h2>Suscripciones a revistas</h2>
+    <ul>
+      <li>Existen <code>lector (id_lector INT, …)</code> y <code>revista (id_revista INT, …)</code>.</li>
+      <li>Un lector se suscribe a muchas revistas, y una revista tiene muchos lectores. De cada
+        suscripción se guarda la fecha de inicio y la cuota anual. Un lector no puede estar suscrito
+        dos veces a la misma revista.</li>
+      <li>Escribid el <code>CREATE TABLE</code> de <code>suscripcion</code>.</li>
+    </ul>
+    <p class="abajo">Solución: abajo ↓</p>
+  </section>
+  <section>
+    <div class="etiqueta ej">Ejercicio 2 · solución</div>
+    <h2>Suscripciones a revistas</h2>
+    <pre><code class="language-sql" data-trim>
+CREATE TABLE suscripcion (
+  id_lector     INT           NOT NULL,
+  id_revista    INT           NOT NULL,
+  fecha_inicio  DATE          NOT NULL,
+  cuota_anual   DECIMAL(6,2)  NOT NULL,
+  PRIMARY KEY (id_lector, id_revista),
+  CONSTRAINT ck_suscripcion_cuota   CHECK (cuota_anual >= 0),
+  CONSTRAINT fk_suscripcion_lector  FOREIGN KEY (id_lector)  REFERENCES lector (id_lector),
+  CONSTRAINT fk_suscripcion_revista FOREIGN KEY (id_revista) REFERENCES revista (id_revista)
+);
+    </code></pre>
+    <p class="nota">La pareja no se repite: es la clave. Se crea después de <code>lector</code> y <code>revista</code>.</p>
+  </section>
+</section>
+
+<!-- ============ INSERT ============ -->
+<section>
+  <div class="etiqueta">INSERT</div>
+  <h2>Meter los datos</h2>
+  <div class="cols cols-6-4">
+    <div>
+      <pre class="compacto" style="font-size:.42em;"><code class="language-sql" data-trim>
+INSERT INTO alumno (nombre, email, curso)
+VALUES ('Lucía Sanz',  'lucia@aula.es',  '1ASIR'),
+       ('Marcos Gil',  'marcos@aula.es', '1ASIR'),
+       ('Sara Ortega', 'sara@aula.es',   '2ASIR');
+
+INSERT INTO libro (isbn, titulo, paginas)
+VALUES ('9788448156244', 'Gestión de BD', 384),
+       ('9788497324700', 'Introducción a SQL', NULL),
+       ('9788441541986', 'MariaDB a fondo', 512);
+
+INSERT INTO prestamo
+  (id_alumno, id_libro, fecha_salida, fecha_devolucion)
+VALUES (1, 1, '2026-11-02', '2026-11-16'),
+       (1, 3, '2026-12-01', NULL),
+       (2, 1, '2026-11-20', NULL);
+      </code></pre>
+    </div>
+    <div>
+      <ul class="ajustado">
+        <li>Las columnas, en el orden de los valores. El <code>id</code> no se pone: lo numera el gestor.</li>
+        <li>Texto y fechas entre comillas simples. Fechas como <code>'AAAA-MM-DD'</code>.</li>
+        <li><code>NULL</code> sin comillas: «no se sabe». <code>'NULL'</code> es un texto.</li>
+        <li>Primero las madres: el <code>1</code> de <code>prestamo</code> es Lucía, que ya existe.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Errores ============ -->
+<section>
+  <div class="etiqueta">Restricciones</div>
+  <h2>Cuando el gestor dice que no</h2>
+  <table class="res partir" style="font-size:.5em; width:100%;">
+    <tr><th>Se intenta</th><th>MariaDB responde</th></tr>
+    <tr><td>Un libro con 0 páginas</td><td class="mal">ERROR 4025: CONSTRAINT `ck_libro_paginas` failed for `biblioteca`.`libro`</td></tr>
+    <tr><td>Un alumno con un email que ya existe</td><td class="mal">ERROR 1062: Duplicate entry 'lucia@aula.es' for key 'email'</td></tr>
+    <tr><td>Un alumno sin nombre</td><td class="mal">ERROR 1048: Column 'nombre' cannot be null</td></tr>
+    <tr><td>Un préstamo del alumno 9, que no existe</td><td class="mal">ERROR 1452: Cannot add or update a child row: a foreign key constraint fails (… `fk_prestamo_alumno` …)</td></tr>
+    <tr><td>Borrar a Lucía, que tiene préstamos</td><td class="mal">ERROR 1451: Cannot delete or update a parent row: a foreign key constraint fails (… `fk_prestamo_alumno` …)</td></tr>
+  </table>
+  <ul class="ajustado fragment" style="margin-top:.6em;">
+    <li>Un <code>CHECK</code> deja pasar el <code>NULL</code>: un libro con <code>paginas</code> vacías entra, y un préstamo sin devolver también.</li>
+    <li>Un <code>INSERT</code> que falla gasta un número del <code>AUTO_INCREMENT</code>: quedan huecos. Es normal.</li>
+  </ul>
+</section>
+
+<!-- ============ Lo que sabe el gestor ============ -->
+<section>
+  <div class="etiqueta">Diccionario de datos</div>
+  <h2>Lo que el gestor sabe de vuestras tablas</h2>
+  <div class="cols">
+    <div>
+      <pre class="compacto"><code class="language-sql" data-trim>
+SHOW TABLE STATUS;
+      </code></pre>
+      <table class="res" style="font-size:.5em;">
+        <tr><th>Name</th><th>Engine</th><th>Rows</th><th>Auto_increment</th></tr>
+        <tr><td>alumno</td><td>InnoDB</td><td class="n">3</td><td class="n">4</td></tr>
+        <tr><td>libro</td><td>InnoDB</td><td class="n">3</td><td class="n">4</td></tr>
+        <tr><td>prestamo</td><td>InnoDB</td><td class="n">3</td><td class="n">4</td></tr>
+      </table>
+      <p class="nota">Cada tabla son dos ficheros, <code>alumno.frm</code> (la estructura) y <code>alumno.ibd</code> (los datos), en la carpeta <code>biblioteca/</code> del directorio de datos del servidor (<code>SELECT @@datadir;</code>).</p>
+    </div>
+    <div>
+      <pre class="compacto"><code class="language-sql" data-trim>
+SELECT column_name, column_type,
+       is_nullable, column_key
+FROM information_schema.columns
+WHERE table_schema = 'biblioteca'
+  AND table_name = 'alumno';
+      </code></pre>
+      <table class="res" style="font-size:.44em;">
+        <tr style="font-size:.85em;"><th>column_name</th><th>column_type</th><th>is_nullable</th><th>column_key</th></tr>
+        <tr><td>id_alumno</td><td>int(11)</td><td>NO</td><td>PRI</td></tr>
+        <tr><td>nombre</td><td>varchar(80)</td><td>NO</td><td></td></tr>
+        <tr><td>email</td><td>varchar(100)</td><td>NO</td><td>UNI</td></tr>
+        <tr><td>curso</td><td>varchar(10)</td><td>NO</td><td></td></tr>
+      </table>
+      <p class="nota">Es casi el diccionario de datos. Falta lo que el gestor no sabe: qué significa cada columna.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DrawDB ============ -->
+<section>
+  <h2>DrawDB escribe el script. Vosotros lo explicáis</h2>
+  <ul>
+    <li>En DrawDB: el diagrama, y <em>Export → SQL → MariaDB</em> da los <code>CREATE TABLE</code>.</li>
+    <li>Antes de usarlo, revisadlo línea a línea:
+      <ul class="ajustado">
+        <li>los tipos: el DNI no es <code>INT</code>, el dinero no es <code>FLOAT</code>;</li>
+        <li>los <code>NOT NULL</code> y los <code>UNIQUE</code> que pide el caso;</li>
+        <li>los <code>CHECK</code>, que casi siempre hay que añadir a mano;</li>
+        <li>el orden de las tablas;</li>
+        <li>la primera línea: <code>DROP DATABASE IF EXISTS</code>, <code>CREATE DATABASE</code> y <code>USE</code>.</li>
+      </ul>
+    </li>
+    <li>En la exposición se pregunta qué hace cada línea. «Lo ha puesto DrawDB» no es una respuesta.</li>
+  </ul>
+</section>
+
+<!-- ============ Resumen ============ -->
+<section>
+  <h2>Resumen</h2>
+  <ul>
+    <li><code>crear.sql</code>: <code>DROP DATABASE IF EXISTS</code>, <code>CREATE DATABASE</code>, <code>USE</code> y las tablas, primero las madres.</li>
+    <li>Cada columna con su tipo. Lo que no se calcula, aunque sean números, <code>VARCHAR</code>. El dinero, <code>DECIMAL</code>.</li>
+    <li><code>PRIMARY KEY</code>, <code>NOT NULL</code>, <code>UNIQUE</code>, <code>CHECK</code> y <code>FOREIGN KEY</code>: reglas que el gestor comprueba en cada <code>INSERT</code>. Con nombre.</li>
+    <li>N:M: tabla intermedia. Si la pareja no se repite, la pareja es la clave.</li>
+    <li><code>datos.sql</code>: en el mismo orden que las tablas.</li>
+  </ul>
+</section>
+
+<!-- ============ Proyecto ============ -->
+<section>
+  <h2>Proyecto 1: una base de datos entera, por grupos</h2>
+  <div class="practica">
+    <div>
+      <h3>Cada grupo, un caso</h3>
+      <ol>
+        <li>Gimnasio</li>
+        <li>Clínica veterinaria</li>
+        <li>Festival de música</li>
+        <li>Academia de cursos en línea</li>
+        <li>Alquiler de bicicletas</li>
+      </ol>
+      <h3 style="margin-top:.5em;">Se entrega</h3>
+      <p style="font-size:.66em; margin:0;"><code>diseno.png</code>, <code>crear.sql</code>, <code>datos.sql</code>,
+        <code>consultas.sql</code> y un documento que lo explica.</p>
+    </div>
+    <div>
+      <h3>Plazos</h3>
+      <ul class="ajustado">
+        <li><strong>Lunes 14</strong>: diseño terminado, en grupo en el aula. Al acabar, <code>diseno.png</code> a Moodle.</li>
+        <li><strong>Antes del lunes 21 a las 23:59</strong>: entrega en Moodle, una por grupo.</li>
+        <li><strong>Vuelta de Navidad</strong>: exposición, 8 minutos por grupo. Habla todo el grupo, y el profesor elige quién explica qué.</li>
+      </ul>
+      <div class="reto" style="margin-top:.6em;">
+        <p>El enunciado completo: <code>proyecto-1-bd-por-grupos.md</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.1.0/plugin/highlight/highlight.min.js"></script>
+<script>
+  // Los plugins vienen por CDN: sin red, la presentacion debe seguir funcionando sin ellos.
+  var plugins = [];
+  if (window.RevealHighlight) plugins.push(RevealHighlight);
+
+  Reveal.initialize({
+    // En el panel de vista previa la página es un data: URL y escribir el hash da SecurityError.
+    hash: /^(https?|file):$/.test(location.protocol),
+    slideNumber: 'c/t',
+    controls: true,
+    progress: true,
+    center: false,
+    transition: 'slide',
+    width: 1280,
+    height: 720,
+    margin: 0.06,
+    plugins: plugins
+  });
+
+  // Chrome a veces no repinta entero el texto de un SVG cuando aparece un fragment dentro de
+  // él (se ven palabras cortadas). Se fuerza un repintado al acabar la transición.
+  function repintarSvg() {
+    setTimeout(function () {
+      var actual = Reveal.getCurrentSlide();
+      if (!actual) return;
+      actual.querySelectorAll('svg').forEach(function (svg) {
+        svg.style.opacity = '0.999';
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { svg.style.opacity = ''; });
+        });
+      });
+    }, 260);
+  }
+  ['fragmentshown', 'fragmenthidden', 'slidechanged', 'ready'].forEach(function (evento) {
+    Reveal.on(evento, repintarSvg);
+  });
+</script>
+</body>
+</html>

@@ -59,6 +59,7 @@ ejercicios.
 | [`sql-2-select-liga.md`](ejercicios/sql-2-select-liga.md) | Preguntas a la liga, de `SELECT` a `GROUP BY` y `HAVING`: las de clase y la **entrega individual** (I1 a I6), que va por Moodle |
 | [`sql-4-join-liga.md`](ejercicios/sql-4-join-liga.md) | Consultas sobre varias tablas en la liga: 8 de `INNER JOIN` y 4 de `LEFT JOIN`, individuales, en DBeaver |
 | [`sql-4-join-liga-extra.md`](ejercicios/sql-4-join-liga-extra.md) | Más `JOIN` sobre la liga, para practicar: 17 consultas, casi todas de dos tablas, y 3 consultas con error para predecir qué sale antes de ejecutarlas |
+| [`proyecto-1-bd-por-grupos.md`](ejercicios/proyecto-1-bd-por-grupos.md) | **Proyecto 1, por grupos**: una base de datos entera sobre el caso de vuestro grupo. Diseño, `crear.sql`, `datos.sql`, consultas con `JOIN` y un documento que lo explica. Diseño a Moodle el lunes 14; entrega antes del lunes 21 a las 23:59; exposición a la vuelta de Navidad |
 | [`investigacion-1-gestores.md`](ejercicios/investigacion-1-gestores.md) | Investigación del gestor asignado a vuestro equipo: ficha de 17 campos y prueba en línea. Es el entregable **E2** del reto |
 
 ## Presentaciones
@@ -70,6 +71,7 @@ solución.
 | Documento | Qué es |
 |---|---|
 | [`s12v-join.html`](presentaciones/s12v-join.html) | `JOIN`: `INNER`, `LEFT`, `RIGHT` y `FULL`, con los datos de una tienda y de la liga, y 7 ejercicios resueltos |
+| [`s13v-crear-tablas.html`](presentaciones/s13v-crear-tablas.html) | Crear las tablas: `CREATE DATABASE`, `CREATE TABLE`, tipos, restricciones, claves ajenas, la tabla de una N:M, `INSERT` y los errores de cada restricción, con 2 ejercicios resueltos |
 
 ## Cómo se usa
 
