@@ -1,6 +1,6 @@
 # GBD · SQL 4 · Extra · `JOIN` básicos en la liga
 
-Ejercicios de refuerzo de [sql-4-join-liga.md](sql-4-join-liga.md), más cortos: casi todos unen dos
+Ejercicios de refuerzo de [sql-4-join-liga.sql](sql-4-join-liga.sql), más cortos: casi todos unen dos
 tablas. Sobre la base `liga` (`sql-1/liga.sql`), con los mismos datos:
 
 ```sql
